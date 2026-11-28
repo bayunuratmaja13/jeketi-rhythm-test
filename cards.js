@@ -280,7 +280,24 @@
     }
   }
 
-  let sellArm = false, sellTimer = 0;
+  function confirmSell(name, sub, onYes) {
+    const old = document.getElementById('sell-confirm');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'sell-confirm';
+    el.innerHTML = '<div class="sc-box"><div class="sc-text">Do you want to sell <b></b>?</div><div class="sc-sub"></div>' +
+      '<div class="sc-row"><button type="button" class="sc-no">NO</button><button type="button" class="sc-yes">YES</button></div></div>';
+    el.querySelector('b').textContent = name;
+    el.querySelector('.sc-sub').textContent = sub || '';
+    const close = () => el.remove();
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target.closest('.sc-yes')) { close(); onYes(); }
+      else if (e.target.closest('.sc-no')) { snd('close'); close(); }
+      else if (e.target === el) { snd('close'); close(); }
+    });
+    document.body.appendChild(el);
+  }
   function drawActions(m, t) {
     vActs.innerHTML = '';
     const ti = tierIndex(t.id), n = countOf(m.id, ti);
@@ -314,17 +331,14 @@
     const spare = n - (ti === bestOf(m.id) ? 1 : 0);
     if (spare > 0) {
       const v = SELL_VALUE[ti];
-      const sb = add('ghost', `SELL SPARE +${v * spare}`, (b) => {
-        if (ti >= 2 && !sellArm) {
-          sellArm = true; b.textContent = 'TAP AGAIN TO SELL';
-          clearTimeout(sellTimer); sellTimer = setTimeout(() => { sellArm = false; drawActions(m, t); }, 2200);
-          return;
-        }
-        sellArm = false; clearTimeout(sellTimer);
-        const got = sellSpare(m.id, ti, spare);
-        if (got) { snd('coin'); toast(`Sold for ${got} Points`); }
-        openViewer(m, t, {});
-        refreshAll();
+      add('ghost', `SELL SPARE +${v * spare}`, () => {
+        snd('hover');
+        confirmSell(m.name, `${t.id} card${spare > 1 ? ' x' + spare : ''} · +${v * spare} Points`, () => {
+          const got = sellSpare(m.id, ti, spare);
+          if (got) { snd('coin'); toast(`Sold for ${got} Points`); }
+          openViewer(m, t, {});
+          refreshAll();
+        });
       });
     }
   }

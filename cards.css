@@ -555,3 +555,35 @@
 @keyframes heart-pop { from { transform: scale(0) rotate(-40deg); } }
 .tcard.flipped .tc-heart, .tcard.locked .tc-heart { display: none; }
 .tcard.oshi .tc-new { right: 2.6em; }
+
+/* ---- Sell confirmation popup ---- */
+#sell-confirm {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(20, 8, 30, .62);
+  animation: sc-fade .15s ease-out;
+}
+#sell-confirm .sc-box {
+  width: min(88vw, 340px);
+  padding: 22px 18px 18px;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+  font-family: 'Fredoka', var(--font-game), sans-serif;
+  box-shadow: 0 6px 0 rgba(180, 40, 100, 1), 0 14px 40px rgba(0, 0, 0, .45);
+  animation: sc-pop .22s cubic-bezier(.2, 1.4, .4, 1);
+}
+#sell-confirm .sc-text { font-size: 20px; font-weight: 700; line-height: 1.25; color: #3a1030; }
+#sell-confirm .sc-text b { color: var(--pink); }
+#sell-confirm .sc-sub { margin-top: 6px; font-size: 14px; font-weight: 600; color: #8a6a80; }
+#sell-confirm .sc-row { display: flex; gap: 10px; margin-top: 16px; }
+#sell-confirm button {
+  flex: 1; border: 0; cursor: pointer;
+  padding: 11px 0; border-radius: 10px;
+  font: 700 18px 'Fredoka', var(--font-game), sans-serif; color: #fff;
+}
+#sell-confirm .sc-yes { background: var(--pink); box-shadow: 0 4px 0 rgba(180, 40, 100, 1); }
+#sell-confirm .sc-no  { background: #9aa0b4; box-shadow: 0 4px 0 #6b7188; }
+#sell-confirm button:active { transform: translateY(3px); box-shadow: none; }
+@keyframes sc-fade { from { opacity: 0; } }
+@keyframes sc-pop  { from { transform: scale(.7); opacity: 0; } }
