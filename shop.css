@@ -390,3 +390,19 @@ body.low-fx .cc-bob, body.low-fx .cc-aura, body.low-fx .cc-spark { animation: no
 .tcard.secret .tc-front .tc-art { background: #4a4a52; }
 .tcard.secret .tc-front .tc-lock { display: flex; background: rgba(8, 4, 14, .35); color: #c9c9cf; }
 .tcard.secret .tc-lock svg { filter: none; }
+
+/* Character peeking out from behind the equipped-cards bar.
+   --sg-left : how far from the left edge she stands
+   --sg-peek : how much of her shows above the bar
+   The bar (z-index 40) covers the rest of her, so draw her cut off at the bottom.
+   She is drawn in front of the song cards (z-index 39), just below the bar. */
+#squad-girl {
+  --sg-left: 21.4vw;
+  --sg-peek: clamp(70px, 25vh, 300px);
+  position: fixed; z-index: 39; display: none; left: var(--sg-left);
+  bottom: calc(var(--sq-h, 0px) - var(--sg-peek) * .2);
+  height: calc(var(--sg-peek) * 1.2); width: auto; max-width: none;
+  pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
+}
+body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
+@media (prefers-reduced-motion: reduce) { body.squad-on #squad-girl { animation: none; } }

@@ -2365,3 +2365,26 @@ body[data-tier="4"] #tier-glow { animation: none; }
   .rl-center { --rlcw: clamp(34px, 10vh, 48px); margin-bottom: 2px; }
   .rl-center .rl-center-tag { bottom: -5px; }
 }
+
+/* Girl peeking out from the left edge of the result card.
+   Her size is a % of the card's width, and the card is nudged right and kept
+   narrow enough (the 1.1825 below = card + girl) so she fits on every screen. */
+#results .results-card {
+  max-width: min(840px, calc((100vw - 12px) / 1.1825));
+  translate: 9.125% 0;
+}
+.results-girl {
+  position: absolute;
+  top: 19.6%;
+  right: 96.5%;
+  width: 21.75%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+
+/* TEMP: hide neru.png + her credit link until the new picture is ready (delete this block to bring everything back) */
+.results-girl,
+#credits-screen .cr-neru,
+#credits-screen .cr-neru-top { display: none !important; }

@@ -16,7 +16,7 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-const CODE_JS = /\/(game|songs|sfx|points|cards|packs|shop|daily|sw|version|updater|leaderboard|downloader)\.js$/i;
+const CODE_JS = /\/(game|songs|sfx|points|cards|packs|shop|daily|credits|sw|version|updater|leaderboard|downloader)\.js$/i;
 const isAudio = (u) => /\.(mp3|ogg|m4a|aac|wav|opus|flac)$/i.test(u.pathname);
 const isChart = (u) => /\/charts\/[^/]+\.js$/i.test(u.pathname);
 const isMedia = (u) => /\.(png|jpe?g|gif|webp|avif|svg|ico|otf|ttf|woff2?)$/i.test(u.pathname) || (/\.js$/i.test(u.pathname) && !CODE_JS.test(u.pathname));

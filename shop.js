@@ -523,6 +523,27 @@
   sqBar.id = 'squad-bar';
   sqBar.innerHTML = '<div class="sq-best"></div><div class="sq-main"><div class="sq-cap"></div><div class="sq-grid"></div></div><div class="sq-tag"></div>';
   document.body.appendChild(sqBar);
+  // Character peeking out from behind the equipped-cards bar (image: images/nata.png).
+  // Sits behind the bar (z-index 40) but in front of the song cards (menu-screen); shown only while the bar is shown.
+  // Everything is set here, so shop.css is not needed for it.
+  const SG_LEFT = '25vw';                     // how far from the left edge she stands
+  const SG_PEEK = 'clamp(70px, 25vh, 300px)'; // how much of her shows above the bar
+  let sqGirlBad = false;
+  const sqGirl = document.createElement('img');
+  sqGirl.id = 'squad-girl';
+  sqGirl.alt = '';
+  sqGirl.draggable = false;
+  sqGirl.style.cssText = 'position:fixed;z-index:39;display:none;max-width:none;width:auto;pointer-events:none;user-select:none;-webkit-user-select:none;' +
+    'left:' + SG_LEFT + ';height:calc(' + SG_PEEK + ' * 1.2);bottom:calc(var(--sq-h, 0px) - ' + SG_PEEK + ' * .2);';
+  sqGirl.onerror = () => { sqGirlBad = true; sqGirl.style.display = 'none'; };
+  sqGirl.src = 'images/nata.png';
+  { const m = $('menu-screen'); if (m && m.parentNode) m.parentNode.insertBefore(sqGirl, m); else document.body.appendChild(sqGirl); }
+  function showSqGirl(on) {
+    sqGirl.style.display = on && !sqGirlBad ? 'block' : 'none';
+    if (on && !sqGirlBad && sqGirl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      sqGirl.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.2, 1.2, .4, 1)' });
+    }
+  }
   const sqBest = sqBar.querySelector('.sq-best'), sqGrid = sqBar.querySelector('.sq-grid'), sqTag = sqBar.querySelector('.sq-tag'), sqCap = sqBar.querySelector('.sq-cap');
 
   let sqCache = new Map(), sqSig = '', sqCapHTML = '', sqTagHTML = '', sqTimer = 0;
@@ -618,6 +639,7 @@
     sqOn = on;
     sqBar.classList.toggle('show', on);
     document.body.classList.toggle('squad-on', on);
+    showSqGirl(on);
     if (on) { renderSquad(); warmSquad(); } else measureSquad();
   }
   (() => {

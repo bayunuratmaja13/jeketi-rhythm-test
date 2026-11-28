@@ -1092,6 +1092,7 @@ const results = document.createElement('div');
 results.id = 'results';
 results.innerHTML = `
   <div class="results-card">
+    <img class="results-girl" src="images/neru.png" alt="">
     <div class="tape-top"></div>
     <div class="results-layout">
       <div class="results-left">
