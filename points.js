@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  const BASE = { C: 25, B: 50, A: 100, S: 300, SS: 500 };
-  const FULL_COMBO_MULT = 1.5;
-  const ALL_PERFECT_MULT = 2;
+  const BASE = { C: 25, B: 50, A: 100, S: 200, SS: 300 };
+  const FULL_COMBO_MULT = 1.2;
+  const ALL_PERFECT_MULT = 1.5;
 
   const KEY = 'jeketi.points';
   const load = () => { try { return Math.max(0, parseInt(localStorage.getItem(KEY), 10) || 0); } catch (e) { return 0; } };
