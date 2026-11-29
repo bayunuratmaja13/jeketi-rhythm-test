@@ -70,7 +70,7 @@
   }
 
   function fetchBoard(songId) {
-    var url = API + '/rest/v1/scores?select=player_name,score,accuracy&song_id=eq.' + encodeURIComponent(songId) +
+    var url = API + '/rest/v1/leaderboard_public?select=player_name,score,accuracy&song_id=eq.' + encodeURIComponent(songId) +
       '&order=score.desc,created_at.asc&limit=10';
     return req(url, { headers: { 'apikey': SUPABASE_KEY } });
   }
