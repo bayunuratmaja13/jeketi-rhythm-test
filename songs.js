@@ -6,7 +6,7 @@ window.SONGS = [
     title: 'Ayo Senyumlah',
     artist: 'JKT48',
     team: null,
-    audio: 'music/ayo_senyumlah.ogg',
+    audio: 'music/ayo_senyumlah.mp3',
     chart: 'charts/ayo_senyumlah.js',
     cover: 'images/ayo_senyumlah.webp',
     halfEnd: 131200
