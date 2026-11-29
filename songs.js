@@ -6,7 +6,7 @@ window.SONGS = [
     title: 'Ayo Senyumlah',
     artist: 'JKT48',
     team: null,
-    audio: 'music/ayo_senyumlah.mp3',
+    audio: 'music/ayo_senyumlah.ogg',
     chart: 'charts/ayo_senyumlah.js',
     cover: 'images/ayo_senyumlah.webp',
     halfEnd: 131200
@@ -915,15 +915,3 @@ window.SONGS = [
     cover: 'images/heavy_rotation.webp'
   }
 ];
-// Pick the audio format per device: .ogg where the browser can play it,
-// .mp3 everywhere else (always .mp3 on iPhone/iPad). Keep BOTH files in music/.
-(function () {
-  var a = document.createElement('audio');
-  var oggOk = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
-  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) ||
-            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var ext = (oggOk && !ios) ? '.ogg' : '.mp3';
-  window.SONGS.forEach(function (s) {
-    if (s.audio) s.audio = s.audio.replace(/\.(ogg|mp3)$/i, ext);
-  });
-})();
