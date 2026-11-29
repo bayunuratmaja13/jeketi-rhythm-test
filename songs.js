@@ -6,7 +6,7 @@ window.SONGS = [
     title: 'Ayo Senyumlah',
     artist: 'JKT48',
     team: null,
-    audio: 'music/ayo_senyumlah.ogg',
+    audio: 'music/ayo_senyumlah.mp3',
     chart: 'charts/ayo_senyumlah.js',
     cover: 'images/ayo_senyumlah.webp',
     halfEnd: 131200
@@ -16,7 +16,7 @@ window.SONGS = [
     title: 'WAKAKA People',
     artist: 'JKT48 Team Dream',
     team: 'dream',
-    audio: 'music/wakaka_people.mp3',
+    audio: 'music/wakaka_people.ogg',
     chart: 'charts/wakaka_people.js',
     cover: 'images/wakaka_people.webp',
     halfEnd: 122200
@@ -26,7 +26,7 @@ window.SONGS = [
     title: '12 Seconds',
     artist: 'JKT48 Team Love',
     team: 'love',
-    audio: 'music/12_seconds.mp3',
+    audio: 'music/12_seconds.ogg',
     chart: 'charts/12_seconds.js',
     cover: 'images/12_seconds.webp',
     halfEnd: 89700
@@ -36,7 +36,7 @@ window.SONGS = [
     title: 'Dekat Namun Jauh',
     artist: 'JKT48 Team Passion',
     team: 'passion',
-    audio: 'music/dekat_namun_jauh.mp3',
+    audio: 'music/dekat_namun_jauh.ogg',
     chart: 'charts/dekat_namun_jauh.js',
     cover: 'images/dekat_namun_jauh.webp',
     halfEnd: 141200
@@ -47,7 +47,7 @@ window.SONGS = [
     artist: 'JKT48 REVOICE',
     team: null,
     only: ['aralie', 'oniel', 'cynthia', 'freya', 'ella'],
-    audio: 'music/jurus_rahasia_teleport_revoice.mp3',
+    audio: 'music/jurus_rahasia_teleport_revoice.ogg',
     chart: 'charts/jurus_rahasia_teleport_revoice.js',
     cover: 'images/jurus_rahasia_teleport_revoice.webp',
     halfEnd: 146000
@@ -58,7 +58,7 @@ window.SONGS = [
     artist: 'JKT48 REVOICE',
     team: null,
     only: ['greesel', 'eli', 'lyn', 'lulu'],
-    audio: 'music/refrain_penuh_harapan_revoice.mp3',
+    audio: 'music/refrain_penuh_harapan_revoice.ogg',
     chart: 'charts/refrain_penuh_harapan_revoice.js',
     cover: 'images/refrain_penuh_harapan_revoice.webp',
     halfEnd: 103300
@@ -69,7 +69,7 @@ window.SONGS = [
     artist: 'JKT48 REVOICE',
     team: null,
     only: ['lulu', 'oniel', 'freya', 'eli'],
-    audio: 'music/seesaw_game_penuh_air_mata_revoice.mp3',
+    audio: 'music/seesaw_game_penuh_air_mata_revoice.ogg',
     chart: 'charts/seesaw_game_penuh_air_mata_revoice.js',
     cover: 'images/seesaw_game_penuh_air_mata_revoice.webp',
     halfEnd: 134000
@@ -80,7 +80,7 @@ window.SONGS = [
     artist: 'JKT48 REVOICE',
     team: null,
     only: ['cynthia', 'freya', 'lyn', 'nachia'],
-    audio: 'music/kamulah_yang_memberi_tahu_aku_revoice.mp3',
+    audio: 'music/kamulah_yang_memberi_tahu_aku_revoice.ogg',
     chart: 'charts/kamulah_yang_memberi_tahu_aku_revoice.js',
     cover: 'images/kamulah_yang_memberi_tahu_aku_revoice.webp',
     halfEnd: 123000
@@ -91,7 +91,7 @@ window.SONGS = [
   artist: 'JKT48',
   team: null,
   only: ['fiony', 'christy', 'olla', 'freya', 'gita', 'gracie', 'greesel', 'jessi', 'kathrina', 'marsha', 'michie', 'muthe'],
-  audio: 'music/andai_ku_bukan_idola.mp3',
+  audio: 'music/andai_ku_bukan_idola.ogg',
   chart: 'charts/andai_ku_bukan_idola.js',
   cover: 'images/andai_ku_bukan_idola.webp',
   halfEnd: 103100
@@ -102,7 +102,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['christy', 'lia', 'fiony', 'freya', 'gita', 'gracie', 'greesel', 'jessi', 'marsha', 'michie', 'muthe', 'kathrina'],
-    audio: 'music/beginners_gamble.mp3',
+    audio: 'music/beginners_gamble.ogg',
     chart: 'charts/beginners_gamble.js',
     halfEnd: 113300,
     cover: 'images/pertaruhan_cinta.webp'
@@ -113,7 +113,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['christy', 'lia', 'fiony', 'freya', 'gita', 'gracie', 'greesel', 'jessi', 'marsha', 'michie', 'muthe', 'kathrina'],
-    audio: 'music/raja_hati.mp3',
+    audio: 'music/raja_hati.ogg',
     chart: 'charts/raja_hati.js',
     halfEnd: 91200,
     cover: 'images/pertaruhan_cinta.webp'
@@ -124,7 +124,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 2,
-    audio: 'music/sahabat_atau_cinta.mp3',
+    audio: 'music/sahabat_atau_cinta.ogg',
     chart: 'charts/sahabat_atau_cinta.js',
     halfEnd: 91700,
     cover: 'images/pertaruhan_cinta.webp'
@@ -137,7 +137,7 @@ window.SONGS = [
     only: ['freya', 'gita', 'christy', 'jessi', 'muthe', 'fiony', 'kathrina', 'marsha', 'ella', 'michie', 'greesel'],
     guest: 'bernadya',
     fx: 'sparkler',
-    audio: 'music/percik_kecil.mp3',
+    audio: 'music/percik_kecil.ogg',
     chart: 'charts/percik_kecil.js',
     halfEnd: 102000,
     cover: 'images/percik_kecil.webp'
@@ -147,7 +147,7 @@ window.SONGS = [
     title: 'Oh my pumpkin!',
     artist: 'JKT48',
     team: null,
-    audio: 'music/oh_my_pumpkin.mp3',
+    audio: 'music/oh_my_pumpkin.ogg',
     chart: 'charts/oh_my_pumpkin.js',
     halfEnd: 138000,
     cover: 'images/oh_my_pumpkin.webp'
@@ -159,7 +159,7 @@ window.SONGS = [
     team: null,
     theme: 'popfight',
     only: ['michie', 'lia', 'lana', 'elin', 'fritzy', 'ella', 'gracie', 'greesel', 'lyn', 'christy', 'fiony', 'freya'],
-    audio: 'music/go_and_fight.mp3',
+    audio: 'music/go_and_fight.ogg',
     chart: 'charts/go_and_fight.js',
     halfEnd: 89300,
     cover: 'images/go_and_fight.webp'
@@ -170,7 +170,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['indah', 'olla', 'lana', 'gracie', 'erine', 'kathrina', 'greesel', 'eli', 'ella', 'delynn'],
-    audio: 'music/bibir_yang_telah_dicuri.mp3',
+    audio: 'music/bibir_yang_telah_dicuri.ogg',
     chart: 'charts/bibir_yang_telah_dicuri.js',
     halfEnd: 82500,
     cover: 'images/bibir_yang_telah_dicuri.webp'
@@ -181,7 +181,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['feni', 'christy', 'jessi', 'fiony', 'muthe', 'freya', 'gita', 'marsha', 'lia', 'lulu', 'oniel'],
-    audio: 'music/kusangatsuka.mp3',
+    audio: 'music/kusangatsuka.ogg',
     chart: 'charts/kusangatsuka.js',
     halfEnd: 104700,
     cover: 'images/bibir_yang_telah_dicuri.webp'
@@ -191,7 +191,7 @@ window.SONGS = [
     title: 'LapTime Masa Remaja',
     artist: 'JKT48',
     team: null,
-    audio: 'music/laptime_masa_remaja.mp3',
+    audio: 'music/laptime_masa_remaja.ogg',
     chart: 'charts/laptime_masa_remaja.js',
     halfEnd: 98600,
     cover: 'images/laptime_masa_remaja.webp',
@@ -203,7 +203,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['michie', 'anindya', 'elin', 'cynthia', 'danella', 'daisy', 'aralie', 'lana', 'erine', 'fritzy', 'lily', 'trisha', 'levi', 'nayla', 'nachia', 'oline', 'nala', 'ribka', 'kimmy'],
-    audio: 'music/belalang_yang_membangkang.mp3',
+    audio: 'music/belalang_yang_membangkang.ogg',
     chart: 'charts/belalang_yang_membangkang.js',
     halfEnd: 97800,
     cover: 'images/belalang_yang_membangkang.webp',
@@ -215,7 +215,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['marsha', 'christy', 'feni', 'fiony', 'freya', 'gita', 'jessi', 'kathrina', 'muthe'],
-    audio: 'music/magic_hour.mp3',
+    audio: 'music/magic_hour.ogg',
     chart: 'charts/magic_hour.js',
     petalSpell: true,
     coldMist: true,
@@ -230,7 +230,7 @@ window.SONGS = [
     team: null,
     only: ['ella', 'lulu', 'oniel', 'eli', 'greesel', 'freya'],
     guest: 'pia',
-    audio: 'music/langit_biru_cinta_searah.mp3',
+    audio: 'music/langit_biru_cinta_searah.ogg',
     chart: 'charts/langit_biru_cinta_searah.js',
     halfEnd: 102700,
     cover: 'images/langit_biru_cinta_searah.webp',
@@ -241,7 +241,7 @@ window.SONGS = [
     title: 'Must Be Now',
     artist: 'JKT48',
     team: null,
-    audio: 'music/must_be_now.mp3',
+    audio: 'music/must_be_now.ogg',
     chart: 'charts/must_be_now.js',
     halfEnd: 84300,
     cover: 'images/must_be_now.webp'
@@ -251,7 +251,7 @@ window.SONGS = [
     title: 'Apa yang Sang Gadis Perbuat di Musim Panas',
     artist: 'JKT48',
     team: null,
-    audio: 'music/apa_yang_sang_gadis_perbuat_di_musim_panas.mp3',
+    audio: 'music/apa_yang_sang_gadis_perbuat_di_musim_panas.ogg',
     chart: 'charts/apa_yang_sang_gadis_perbuat_di_musim_panas.js',
     halfEnd: 109700,
     cover: 'images/must_be_now.webp'
@@ -262,7 +262,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     guest: 'zee',
-    audio: 'music/eureka_milik_kita.mp3',
+    audio: 'music/eureka_milik_kita.ogg',
     chart: 'charts/eureka_milik_kita.js',
     halfEnd: 100300,
     cover: 'images/jiwaru_days.webp'
@@ -272,7 +272,7 @@ window.SONGS = [
     title: 'Jiwaru Days',
     artist: 'JKT48',
     team: null,
-    audio: 'music/jiwaru_days.mp3',
+    audio: 'music/jiwaru_days.ogg',
     chart: 'charts/jiwaru_days.js',
     halfEnd: 122600,
     cover: 'images/jiwaru_days.webp'
@@ -282,7 +282,7 @@ window.SONGS = [
     title: 'Green Flash',
     artist: 'JKT48',
     team: null,
-    audio: 'music/green_flash.mp3',
+    audio: 'music/green_flash.ogg',
     chart: 'charts/green_flash.js',
     halfEnd: 105400,
     cover: 'images/jiwaru_days.webp'
@@ -292,7 +292,7 @@ window.SONGS = [
     title: 'Better',
     artist: 'JKT48',
     team: null,
-    audio: 'music/better.mp3',
+    audio: 'music/better.ogg',
     chart: 'charts/better.js',
     halfEnd: 99500,
     cover: 'images/jiwaru_days.webp'
@@ -302,7 +302,7 @@ window.SONGS = [
     title: 'Seventeen',
     artist: 'JKT48',
     team: null,
-    audio: 'music/seventeen.mp3',
+    audio: 'music/seventeen.ogg',
     chart: 'charts/seventeen.js',
     halfEnd: 85500,
     cover: 'images/jiwaru_days.webp'
@@ -312,7 +312,7 @@ window.SONGS = [
     title: 'Aitakatta',
     artist: 'JKT48',
     team: null,
-    audio: 'music/aitakatta.mp3',
+    audio: 'music/aitakatta.ogg',
     chart: 'charts/aitakatta.js',
     halfEnd: 87800,
     cover: 'images/jiwaru_days.webp'
@@ -323,7 +323,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['christy', 'feni', 'fiony', 'gita', 'eli', 'indah', 'kathrina', 'marsha', 'muthe'],
-    audio: 'music/sayonara_crawl.mp3',
+    audio: 'music/sayonara_crawl.ogg',
     chart: 'charts/sayonara_crawl.js',
     halfEnd: 99400,
     cover: 'images/sayonara_crawl.webp'
@@ -334,7 +334,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['christy', 'freya', 'ella', 'gita', 'marsha'],
-    audio: 'music/kebun_binatang_saat_hujan.mp3',
+    audio: 'music/kebun_binatang_saat_hujan.ogg',
     chart: 'charts/kebun_binatang_saat_hujan.js',
     halfEnd: 75500,
     cover: 'images/kebun_binatang_saat_hujan.webp'
@@ -344,7 +344,7 @@ window.SONGS = [
     title: 'Ponytail dan Shu-Shu',
     artist: 'JKT48',
     team: null,
-    audio: 'music/ponytail_dan_shu_shu.mp3',
+    audio: 'music/ponytail_dan_shu_shu.ogg',
     chart: 'charts/ponytail_dan_shu_shu.js',
     halfEnd: 91300,
     cover: 'images/ponytail_dan_shu_shu.webp',
@@ -356,7 +356,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     only: ['ella', 'lia', 'lyn', 'raisha', 'greesel', 'gracie', 'anindya', 'elin', 'cynthia', 'danella', 'daisy', 'michie'],
-    audio: 'music/masa_depan_yang_menyilaukan_mata.mp3',
+    audio: 'music/masa_depan_yang_menyilaukan_mata.ogg',
     chart: 'charts/masa_depan_yang_menyilaukan_mata.js',
     halfEnd: 104000,
     cover: 'images/masa_depan_yang_menyilaukan_mata.webp'
@@ -368,7 +368,7 @@ window.SONGS = [
     team: null,
     only: ['marsha', 'greesel', 'muthe', 'kathrina', 'freya'],
     fx: 'moon',
-    audio: 'music/benang_sari_putik_dan_kupu_kupu_malam.mp3',
+    audio: 'music/benang_sari_putik_dan_kupu_kupu_malam.ogg',
     chart: 'charts/benang_sari_putik_dan_kupu_kupu_malam.js',
     halfEnd: 132200,
     cover: 'images/new_era.webp'
@@ -378,7 +378,7 @@ window.SONGS = [
     title: 'Dialog dengan Kenari',
     artist: 'JKT48',
     team: null,
-    audio: 'music/dialog_dengan_kenari.mp3',
+    audio: 'music/dialog_dengan_kenari.ogg',
     chart: 'charts/dialog_dengan_kenari.js',
     halfEnd: 83000,
     cover: 'images/new_era.webp'
@@ -389,7 +389,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     petalText: 'oaoeeee',
-    audio: 'music/only_today.mp3',
+    audio: 'music/only_today.ogg',
     chart: 'charts/only_today.js',
     halfEnd: 100400,
     cover: 'images/new_era.webp'
@@ -399,7 +399,7 @@ window.SONGS = [
     title: '109 Marukyuu',
     artist: 'JKT48',
     team: null,
-    audio: 'music/109_marukyuu.mp3',
+    audio: 'music/109_marukyuu.ogg',
     chart: 'charts/109_marukyuu.js',
     halfEnd: 119300,
     cover: 'images/new_era.webp'
@@ -409,7 +409,7 @@ window.SONGS = [
     title: 'Flying High',
     artist: 'JKT48',
     team: null,
-    audio: 'music/flying_high.mp3',
+    audio: 'music/flying_high.ogg',
     chart: 'charts/flying_high.js',
     halfEnd: 95300,
     cover: 'images/flying_high.webp'
@@ -420,7 +420,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     theme: 'crimson',
-    audio: 'music/cara_ceroboh_untuk_mencinta.mp3',
+    audio: 'music/cara_ceroboh_untuk_mencinta.ogg',
     chart: 'charts/cara_ceroboh_untuk_mencinta.js',
     halfEnd: 88700,
     cover: 'images/cara_ceroboh_untuk_mencinta.webp'
@@ -430,7 +430,7 @@ window.SONGS = [
     title: 'Cara Meminum Ramune',
     artist: 'JKT48',
     team: null,
-    audio: 'music/cara_meminum_ramune.mp3',
+    audio: 'music/cara_meminum_ramune.ogg',
     chart: 'charts/cara_meminum_ramune.js',
     cover: 'images/ramune.webp'
   },
@@ -441,7 +441,7 @@ window.SONGS = [
     team: null,
     guest: 'tasya',
     theme: 'white',
-    audio: 'music/balerina_dalam_sepi.mp3',
+    audio: 'music/balerina_dalam_sepi.ogg',
     chart: 'charts/balerina_dalam_sepi.js',
     halfEnd: 105200,
     cover: 'images/ramune.webp'
@@ -452,7 +452,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 4,
-    audio: 'music/burung_unta_si_pembohong.mp3',
+    audio: 'music/burung_unta_si_pembohong.ogg',
     chart: 'charts/burung_unta_si_pembohong.js',
     halfEnd: 94700,
     cover: 'images/ramune.webp'
@@ -463,7 +463,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 3,
-    audio: 'music/finland_miracle.mp3',
+    audio: 'music/finland_miracle.ogg',
     chart: 'charts/finland_miracle.js',
     halfEnd: 102100,
     cover: 'images/ramune.webp'
@@ -475,7 +475,7 @@ window.SONGS = [
     team: null,
     guest: 'shani',
     theme: 'white',
-    audio: 'music/rapsodi.mp3',
+    audio: 'music/rapsodi.ogg',
     chart: 'charts/rapsodi.js',
     halfEnd: 73600,
     cover: 'images/rapsodi.webp'
@@ -488,7 +488,7 @@ window.SONGS = [
     slots: 2,
     duet: true,
     guest: 'shani',
-    audio: 'music/menanti.mp3',
+    audio: 'music/menanti.ogg',
     chart: 'charts/menanti.js',
     halfEnd: 78400,
     cover: 'images/rapsodi.webp'
@@ -499,7 +499,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     petalChoco: true,
-    audio: 'music/sweet_&_bitter.mp3',
+    audio: 'music/sweet_&_bitter.ogg',
     chart: 'charts/sweet___bitter.js',
     halfEnd: 97400,
     cover: 'images/rapsodi.webp'
@@ -510,7 +510,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 3,
-    audio: 'music/relax.mp3',
+    audio: 'music/relax.ogg',
     chart: 'charts/relax.js',
     halfEnd: 86900,
     cover: 'images/relax.webp'
@@ -522,7 +522,7 @@ window.SONGS = [
     team: null,
     slots: 2,
     petalFruit: true,
-    audio: 'music/bukan_alpukat.mp3',
+    audio: 'music/bukan_alpukat.ogg',
     chart: 'charts/bukan_alpukat.js',
     halfEnd: 88100,
     cover: 'images/relax.webp'
@@ -533,7 +533,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     petalNotes: true,
-    audio: 'music/fajar_sang_idola.mp3',
+    audio: 'music/fajar_sang_idola.ogg',
     chart: 'charts/fajar_sang_idola.js',
     halfEnd: 132500,
     cover: 'images/fajar_sang_idola.webp'
@@ -544,7 +544,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     petalIndo: true,
-    audio: 'music/bersama_sama_semuanya.mp3',
+    audio: 'music/bersama_sama_semuanya.ogg',
     chart: 'charts/bersama_sama_semuanya.js',
     halfEnd: 65700,
     cover: 'images/fajar_sang_idola.webp'
@@ -554,7 +554,7 @@ window.SONGS = [
     title: 'Sobakasu no Kiss',
     artist: 'JKT48',
     team: null,
-    audio: 'music/sobakasu_no_kiss.mp3',
+    audio: 'music/sobakasu_no_kiss.ogg',
     chart: 'charts/sobakasu_no_kiss.js',
     halfEnd: 114400,
     cover: 'images/fajar_sang_idola.webp'
@@ -565,7 +565,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     fx: 'lightning',
-    audio: 'music/high_tension.mp3',
+    audio: 'music/high_tension.ogg',
     chart: 'charts/high_tension.js',
     halfEnd: 86300,
     cover: 'images/high_tension.webp'
@@ -575,7 +575,7 @@ window.SONGS = [
     title: 'Kenyataan yang Ternoda',
     artist: 'JKT48',
     team: null,
-    audio: 'music/kenyataan_yang_ternoda.mp3',
+    audio: 'music/kenyataan_yang_ternoda.ogg',
     chart: 'charts/kenyataan_yang_ternoda.js',
     halfEnd: 109200,
     cover: 'images/high_tension.webp'
@@ -585,7 +585,7 @@ window.SONGS = [
     title: 'After Rain',
     artist: 'JKT48',
     team: null,
-    audio: 'music/after_rain.mp3',
+    audio: 'music/after_rain.ogg',
     chart: 'charts/after_rain.js',
     halfEnd: 79800,
     cover: 'images/high_tension.webp'
@@ -595,7 +595,7 @@ window.SONGS = [
     title: 'Musim yang Selanjutnya',
     artist: 'JKT48',
     team: null,
-    audio: 'music/musim_yang_selanjutnya.mp3',
+    audio: 'music/musim_yang_selanjutnya.ogg',
     chart: 'charts/musim_yang_selanjutnya.js',
     halfEnd: 85800,
     cover: 'images/high_tension.webp'
@@ -605,7 +605,7 @@ window.SONGS = [
     title: 'Everyday, Kachuusha',
     artist: 'JKT48',
     team: null,
-    audio: 'music/everyday_kachuusha.mp3',
+    audio: 'music/everyday_kachuusha.ogg',
     chart: 'charts/everyday_kachuusha.js',
     halfEnd: 121600,
     cover: 'images/kachuusha.webp'
@@ -615,7 +615,7 @@ window.SONGS = [
     title: 'Seesaw Game Penuh Air Mata',
     artist: 'JKT48',
     team: null,
-    audio: 'music/seesaw_game_penuh_air_mata.mp3',
+    audio: 'music/seesaw_game_penuh_air_mata.ogg',
     chart: 'charts/seesaw_game_penuh_air_mata.js',
     halfEnd: 99800,
     cover: 'images/kachuusha.webp'
@@ -625,7 +625,7 @@ window.SONGS = [
     title: 'UZA',
     artist: 'JKT48',
     team: null,
-    audio: 'music/uza.mp3',
+    audio: 'music/uza.ogg',
     chart: 'charts/uza.js',
     halfEnd: 117100,
     cover: 'images/uza.webp'
@@ -635,7 +635,7 @@ window.SONGS = [
     title: 'Saka Agari',
     artist: 'JKT48',
     team: null,
-    audio: 'music/saka_agari.mp3',
+    audio: 'music/saka_agari.ogg',
     chart: 'charts/saka_agari.js',
     halfEnd: 118600,
     cover: 'images/saka_agari.webp'
@@ -649,7 +649,7 @@ window.SONGS = [
     duet: true,
     guest: 'sisca',
     petalRoach: true,
-    audio: 'music/balada_serangga.mp3',
+    audio: 'music/balada_serangga.ogg',
     chart: 'charts/balada_serangga.js',
     halfEnd: 90300,
     cover: 'images/saka_agari.webp'
@@ -659,7 +659,7 @@ window.SONGS = [
     title: 'To be continued',
     artist: 'JKT48',
     team: null,
-    audio: 'music/to_be_continued.mp3',
+    audio: 'music/to_be_continued.ogg',
     chart: 'charts/to_be_continued.js',
     halfEnd: 113200,
     cover: 'images/saka_agari.webp'
@@ -670,7 +670,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     guest: 'yona',
-    audio: 'music/telapak_tangan.mp3',
+    audio: 'music/telapak_tangan.ogg',
     chart: 'charts/telapak_tangan.js',
     halfEnd: 103700,
     cover: 'images/saka_agari.webp'
@@ -681,7 +681,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     guest: 'melody',
-    audio: 'music/dirimu_melody.mp3',
+    audio: 'music/dirimu_melody.ogg',
     chart: 'charts/dirimu_melody.js',
     halfEnd: 105200,
     cover: 'images/dirimu_melody.webp'
@@ -692,7 +692,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 5,
-    audio: 'music/cinta_pertama.mp3',
+    audio: 'music/cinta_pertama.ogg',
     chart: 'charts/cinta_pertama.js',
     halfEnd: 133000,
     cover: 'images/sekarang_sedang_jatuh_cinta.webp'
@@ -705,7 +705,7 @@ window.SONGS = [
     slots:  7,
     guest: 'haruka',
     petalSunflower: true,
-    audio: 'music/sungai_impian.mp3',
+    audio: 'music/sungai_impian.ogg',
     chart: 'charts/sungai_impian.js',
     halfEnd: 86300,
     cover: 'images/saikou_kayo.webp',
@@ -716,7 +716,7 @@ window.SONGS = [
     title: 'Pesawat Kertas 365 Hari',
     artist: 'JKT48',
     team: null,
-    audio: 'music/pesawat_kertas_365_hari.mp3',
+    audio: 'music/pesawat_kertas_365_hari.ogg',
     chart: 'charts/pesawat_kertas_365_hari.js',
     petalPlane: true,
     halfEnd: 122300,
@@ -729,7 +729,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     fx: 'meteors',
-    audio: 'music/persentase_meteor.mp3',
+    audio: 'music/persentase_meteor.ogg',
     chart: 'charts/persentase_meteor.js',
     halfEnd: 77900,
     cover: 'images/dewi_theater.webp'
@@ -739,7 +739,7 @@ window.SONGS = [
     title: 'Arah Sang Cinta dan Balasannya',
     artist: 'JKT48',
     team: null,
-    audio: 'music/arah_sang_cinta_dan_balasannya.mp3',
+    audio: 'music/arah_sang_cinta_dan_balasannya.ogg',
     chart: 'charts/arah_sang_cinta_dan_balasannya.js',
     halfEnd: 102700,
     cover: 'images/sambil_menggandeng_erat_tanganku.webp'
@@ -749,7 +749,7 @@ window.SONGS = [
     title: 'Papan Penanda Isi Hati',
     artist: 'JKT48',
     team: null,
-    audio: 'music/papan_penanda_isi_hati.mp3',
+    audio: 'music/papan_penanda_isi_hati.ogg',
     chart: 'charts/papan_penanda_isi_hati.js',
     halfEnd: 117300,
     cover: 'images/papan_penanda_isi_hati.webp'
@@ -760,7 +760,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     petalSakura: true,
-    audio: 'music/sakura_no_hanabiratachi.mp3',
+    audio: 'music/sakura_no_hanabiratachi.ogg',
     chart: 'charts/sakura_no_hanabiratachi.js',
     halfEnd: 120400,
     cover: 'images/gingham_check.webp'
@@ -771,7 +771,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 2,
-    audio: 'music/dua_orang_yang_terlarang.mp3',
+    audio: 'music/dua_orang_yang_terlarang.ogg',
     chart: 'charts/dua_orang_yang_terlarang.js',
     theme: 'blackwhite',
     halfEnd: 111300,
@@ -782,7 +782,7 @@ window.SONGS = [
     title: 'Beach Sandal',
     artist: 'JKT48',
     team: null,
-    audio: 'music/beach_sandal.mp3',
+    audio: 'music/beach_sandal.ogg',
     chart: 'charts/beach_sandal.js',
     halfEnd: 106800,
     cover: 'images/seishun_girls.webp'
@@ -792,7 +792,7 @@ window.SONGS = [
     title: 'Don\'t Disturb!',
     artist: 'JKT48',
     team: null,
-    audio: 'music/dont_disturb.mp3',
+    audio: 'music/dont_disturb.ogg',
     chart: 'charts/dont_disturb.js',
     halfEnd: 104000,
     cover: 'images/seishun_girls.webp'
@@ -802,7 +802,7 @@ window.SONGS = [
     title: 'Fortune Cookie yang Mencinta',
     artist: 'JKT48',
     team: null,
-    audio: 'music/fortune_cookie_yang_mencinta.mp3',
+    audio: 'music/fortune_cookie_yang_mencinta.ogg',
     chart: 'charts/fortune_cookie_yang_mencinta.js',
     halfEnd: 122200,
     cover: 'images/fortune_cookie_yang_mencinta.webp'
@@ -812,7 +812,7 @@ window.SONGS = [
     title: 'Baby! Baby! Baby! (Passionate Prayer Version)',
     artist: 'JKT48',
     team: null,
-    audio: 'music/baby_baby_baby.mp3',
+    audio: 'music/baby_baby_baby.ogg',
     chart: 'charts/baby_baby_baby.js',
     halfEnd: 91400,
     cover: 'images/fortune_cookie_yang_mencinta.webp'
@@ -822,7 +822,7 @@ window.SONGS = [
     title: 'BINGO!',
     artist: 'JKT48',
     team: null,
-    audio: 'music/bingo.mp3',
+    audio: 'music/bingo.ogg',
     chart: 'charts/bingo.js',
     halfEnd: 122500,
     cover: 'images/matahari_milikku.webp'
@@ -835,7 +835,7 @@ window.SONGS = [
     slots: 4,
     guest: 'vienny',
     petalSunflower: true,
-    audio: 'music/himawari.mp3',
+    audio: 'music/himawari.ogg',
     chart: 'charts/himawari.js',
     halfEnd: 109700,
     cover: 'images/matahari_milikku.webp'
@@ -845,7 +845,7 @@ window.SONGS = [
     title: 'River',
     artist: 'JKT48',
     team: null,
-    audio: 'music/river.mp3',
+    audio: 'music/river.ogg',
     chart: 'charts/river.js',
     halfEnd: 116800,
     cover: 'images/river.webp'
@@ -856,7 +856,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     guest: 'mystery',
-    audio: 'music/jejak_awan_pesawat.mp3',
+    audio: 'music/jejak_awan_pesawat.ogg',
     chart: 'charts/jejak_awan_pesawat.js',
     halfEnd: 94400,
     cover: 'images/rkj.webp'
@@ -866,7 +866,7 @@ window.SONGS = [
     title: 'Cahaya Panjang',
     artist: 'JKT48',
     team: null,
-    audio: 'music/cahaya_panjang.mp3',
+    audio: 'music/cahaya_panjang.ogg',
     chart: 'charts/cahaya_panjang.js',
     halfEnd: 119400,
     cover: 'images/rkj.webp'
@@ -877,7 +877,7 @@ window.SONGS = [
     artist: 'JKT48',
     team: null,
     slots: 3,
-    audio: 'music/ekor_malaikat.mp3',
+    audio: 'music/ekor_malaikat.ogg',
     chart: 'charts/ekor_malaikat.js',
     halfEnd: 80200,
     cover: 'images/pajama_drive.webp'
@@ -887,7 +887,7 @@ window.SONGS = [
     title: 'Jurus Rahasia Teleport',
     artist: 'JKT48',
     team: null,
-    audio: 'music/jurus_rahasia_teleport.mp3',
+    audio: 'music/jurus_rahasia_teleport.ogg',
     chart: 'charts/jurus_rahasia_teleport.js',
     halfEnd: 87600,
     cover: 'images/pajama_drive.webp'
@@ -897,7 +897,7 @@ window.SONGS = [
     title: 'Heavy Rotation',
     artist: 'JKT48',
     team: null,
-    audio: 'music/heavy_rotation.mp3',
+    audio: 'music/heavy_rotation.ogg',
     chart: 'charts/heavy_rotation.js',
     halfEnd: 113500,
     cover: 'images/heavy_rotation.webp'
@@ -910,8 +910,20 @@ window.SONGS = [
     slots: 2,
     duet: true,
     guest: 'djtaz',
-    audio: 'music/overture.mp3',
+    audio: 'music/overture.ogg',
     chart: 'charts/overture.js',
     cover: 'images/heavy_rotation.webp'
   }
 ];
+// Pick the audio format per device: .ogg where the browser can play it,
+// .mp3 everywhere else (always .mp3 on iPhone/iPad). Keep BOTH files in music/.
+(function () {
+  var a = document.createElement('audio');
+  var oggOk = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ext = (oggOk && !ios) ? '.ogg' : '.mp3';
+  window.SONGS.forEach(function (s) {
+    if (s.audio) s.audio = s.audio.replace(/\.(ogg|mp3)$/i, ext);
+  });
+})();
