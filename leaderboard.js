@@ -288,7 +288,17 @@
     }
   }, true);
 
+  function claimGifts() {
+    if (!configured || !loadSession()) return Promise.resolve(0);
+    return getToken().then(function (token) {
+      var h = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+      return req(API + '/rest/v1/rpc/claim_gifts', { method: 'POST', headers: h, body: '{}' });
+    }).then(function (n) { return typeof n === 'number' ? n : 0; })
+      .catch(function () { return 0; });
+  }
+
   window.Leaderboard = {
+    claimGifts: claimGifts,
     onResults: function (song, score, acc) {
       var ok = !!(song && song.id && score > 0);
       run = ok ? { song: song, score: Math.round(score), acc: Math.round((acc || 0) * 10000) / 100, sent: false } : null;
