@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:' || /[?&]nosw/.test(location.search)) return;
+  if (!('serviceWorker' in navigator) || !window.caches || location.protocol === 'file:' || /[?&]nosw/.test(location.search)) return;
   if (!Array.isArray(window.SONGS)) return;
 
   const PACK_ID = 'p1';
@@ -15,14 +15,21 @@
     'kimmy', 'lana', 'levi', 'lia', 'lily', 'love_back', 'lulu', 'lyn', 'marsha', 'michie', 'muthe', 'nachia', 'nala',
     'nayla', 'oline', 'olla', 'oniel', 'passion_back', 'pia', 'raisha', 'ribka', 'trisha'
   ];
-  const STEP1_PARALLEL = 4;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const STEP1_PARALLEL = IOS ? 2 : 4;
   const MIN_FREE_MB = 120;
+
+  // Must match the cache names in sw.js
+  const AUDIO_CACHE = 'jeketi-audio-v2';
+  const PACK_CACHE = 'jeketi-pack-p2';
 
   const FLAG = 'jeketi.pack.' + PACK_ID;
   const abs = (u) => new URL(u, document.baseURI).href;
   const uniq = (a) => Array.from(new Set(a));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 1 : 0);
+  const isAudio = (u) => /\.(mp3|ogg|m4a|aac|wav|opus|flac)$/i.test(u.pathname);
+  const keyOf = (u) => new Request(u.origin + u.pathname);
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {  } }
@@ -88,42 +95,49 @@
     el.classList.add('dl-out');
     setTimeout(() => el.remove(), 600);
   }
-  function getSW() {
-    return Promise.race([
-      navigator.serviceWorker.ready.then((r) => r.active || navigator.serviceWorker.controller),
-      sleep(10000).then(() => null)
-    ]);
+
+  // ---- Everything below runs in the page (NOT inside the service worker). ----
+  // iOS kills service workers after ~30s, which cut off song downloads.
+  // The page writes straight into the same caches sw.js reads from.
+
+  async function isSaved(u) {
+    const key = keyOf(u);
+    if (isAudio(u)) return !!(await (await caches.open(AUDIO_CACHE)).match(key));
+    return !!(await caches.match(key));
   }
-  function ask(sw, msg, ms) {
-    return new Promise((resolve) => {
-      let done = false;
-      const ch = new MessageChannel();
-      const finish = (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } };
-      const t = setTimeout(() => finish(null), ms || 180000);
-      ch.port1.onmessage = (e) => finish(e.data);
-      try { sw.postMessage(msg, [ch.port2]); } catch (e) { finish(null); }
-    });
+  async function missingOf(urls) {
+    const missing = [];
+    for (const url of urls) {
+      try { if (!(await isSaved(new URL(url)))) missing.push(url); } catch (e) { missing.push(url); }
+    }
+    return missing;
   }
-  async function missingOf(sw, urls) {
-    const r = await ask(sw, { type: 'pack-status', urls }, 20000);
-    return r && Array.isArray(r.missing) ? r.missing : urls.slice();
+  async function download(url, signal) {
+    try {
+      const u = new URL(url);
+      if (u.origin !== location.origin) return { ok: false };
+      const audio = isAudio(u);
+      const cache = await caches.open(audio ? AUDIO_CACHE : PACK_CACHE);
+      const key = keyOf(u);
+      if (await cache.match(key)) return { ok: true, bytes: 0 };
+      const res = await fetch(u.href, audio ? { cache: 'no-store', signal } : { signal });
+      if (!res.ok || res.status !== 200) return { ok: false };
+      const bytes = Number(res.headers.get('content-length')) || 0;
+      await cache.put(key, res);
+      return { ok: true, bytes };
+    } catch (e) { return { ok: false }; }
   }
-  async function fetchOne(sw, url, guard) {
+  async function fetchOne(url, guard) {
     for (let i = 0; i < 3; i++) {
-      let watch = 0, giveUp = null, giveUpTimer = 0;
-      const stop = () => {
-        try { sw.postMessage({ type: 'pack-abort' }); } catch (e) {  }
-        if (!giveUpTimer) giveUpTimer = setTimeout(() => giveUp && giveUp({ ok: false, aborted: true }), 1500);
-      };
+      const ac = new AbortController();
+      const stop = () => { try { ac.abort(); } catch (e) {  } };
+      let watch = 0;
       if (guard) { watch = setInterval(() => { if (gameBusy()) stop(); }, 250); addEventListener('jeketi:busy', stop); }
       let r;
-      try {
-        const req = ask(sw, { type: 'pack-fetch', url });
-        r = guard ? await Promise.race([req, new Promise((res) => { giveUp = res; })]) : await req;
-      }
-      finally { if (guard) { clearInterval(watch); clearTimeout(giveUpTimer); removeEventListener('jeketi:busy', stop); } }
+      try { r = await download(url, ac.signal); }
+      finally { if (guard) { clearInterval(watch); removeEventListener('jeketi:busy', stop); } }
       if (r && r.ok) return r;
-      if (guard && r && r.aborted) {
+      if (guard && ac.signal.aborted) {
         while (gameBusy() || document.hidden) await sleep(1500);
         i--; continue;
       }
@@ -133,8 +147,8 @@
     return { ok: false };
   }
 
-  async function step1(sw, visible) {
-    let missing = await missingOf(sw, STEP1);
+  async function step1(visible) {
+    let missing = await missingOf(STEP1);
     const total = STEP1.length;
     let done = total - missing.length, bytes = 0, failed = [], skipped = false;
     const paint = () => {
@@ -149,9 +163,9 @@
       failed = [];
       paint();
       const worker = async () => {
-        while (queue.length) {
+        while (queue.length && !skipped) {
           const url = queue.shift();
-          const r = await fetchOne(sw, url);
+          const r = await fetchOne(url);
           if (r.ok) { done++; bytes += r.bytes || 0; } else failed.push(url);
           paint();
         }
@@ -168,7 +182,8 @@
       }
       missing = failed.slice();
     }
-    store.set(FLAG, '1');
+    // Only mark the first-run pack as done if everything really downloaded.
+    if (!failed.length) store.set(FLAG, '1');
     hideScreen();
   }
 
@@ -179,12 +194,12 @@
       return !!(e && e.quota && (e.quota - (e.usage || 0)) < MIN_FREE_MB * 1048576);
     } catch (e) { return false; }
   }
-  async function step2(sw) {
+  async function step2() {
     const c = navigator.connection;
     if (c && c.saveData) return;
     const songs = later.filter((s) => s.audio);
     const list = [].concat.apply([], songs.map(songFiles)).map(abs);
-    const missing = new Set(await missingOf(sw, list));
+    const missing = new Set(await missingOf(list));
     const todo = songs.filter((s) => songFiles(s).some((f) => missing.has(abs(f))));
     if (!todo.length) return;
     for (const s of todo) {
@@ -192,7 +207,7 @@
       if (await lowStorage()) return;
       let ok = true;
       for (const f of songFiles(s)) {
-        const r = await fetchOne(sw, abs(f), true);
+        const r = await fetchOne(abs(f), true);
         if (!r.ok) { ok = false; break; }
       }
       if (!ok) return;
@@ -202,12 +217,10 @@
   async function run() {
     const first = !store.get(FLAG);
     if (first) { showScreen(); }
-    const sw = await getSW();
-    if (!sw) { hideScreen(); return; }
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {  }
-    await step1(sw, first);
+    await step1(first);
     await sleep(1500);
-    await step2(sw);
+    await step2();
   }
   const start = () => run().catch(() => { hideScreen(); });
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);

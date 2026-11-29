@@ -22,6 +22,11 @@ const isChart = (u) => /\/charts\/[^/]+\.js$/i.test(u.pathname);
 const isMedia = (u) => /\.(png|jpe?g|gif|webp|avif|svg|ico|otf|ttf|woff2?)$/i.test(u.pathname) || (/\.js$/i.test(u.pathname) && !CODE_JS.test(u.pathname));
 const keyOf = (u) => new Request(u.origin + u.pathname);
 
+// iOS Safari refuses audio whose Content-Type is not a proper audio/* type,
+// so we always set it ourselves from the file extension.
+const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
+const typeOf = (u) => AUDIO_TYPES[(u.pathname.split('.').pop() || '').toLowerCase()] || 'audio/mpeg';
+
 self.addEventListener('message', (e) => {
   const d = e.data || {};
   const port = e.ports && e.ports[0];
@@ -85,7 +90,7 @@ async function packFetch(url) {
   finally { packCtl.delete(ac); }
 }
 
-async function rangeFrom(cached, rangeHeader) {
+async function rangeFrom(cached, rangeHeader, u) {
   const blob = await cached.blob();
   const size = blob.size;
   const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
@@ -94,10 +99,10 @@ async function rangeFrom(cached, rangeHeader) {
   if (m && m[1] === '' && m[2] !== '') { start = Math.max(0, size - parseInt(m[2], 10)); end = size - 1; }
   end = Math.min(end, size - 1);
   if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
-  return new Response(blob.slice(start, end + 1), {
+  return new Response(blob.slice(start, end + 1, typeOf(u)), {
     status: 206,
     headers: {
-      'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Type': typeOf(u),
       'Content-Length': String(end - start + 1),
       'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
       'Accept-Ranges': 'bytes',
@@ -111,7 +116,12 @@ async function audioResponse(req, u) {
     const cached = await cache.match(keyOf(u));
     if (cached) {
       const range = req.headers.get('range');
-      return range ? await rangeFrom(cached.clone(), range) : cached;
+      if (range) return await rangeFrom(cached.clone(), range, u);
+      const blob = await cached.blob();
+      return new Response(blob, {
+        status: 200,
+        headers: { 'Content-Type': typeOf(u), 'Content-Length': String(blob.size), 'Accept-Ranges': 'bytes' },
+      });
     }
   } catch (err) {  }
   return fetch(req);
