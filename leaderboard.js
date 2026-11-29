@@ -75,6 +75,16 @@
     return req(url, { headers: { 'apikey': SUPABASE_KEY } });
   }
 
+  // Remote on/off switch: table lb_config, row id=1, column "open" (true/false).
+  // Fails open (returns true) if the check itself can't be reached.
+  function checkOpen() {
+    return req(API + '/rest/v1/lb_config?select=open&id=eq.1', {
+      headers: { 'apikey': SUPABASE_KEY }, cache: 'no-store'
+    }).then(function (r) {
+      return !(r && r[0] && r[0].open === false);
+    }).catch(function () { return true; });
+  }
+
   var css = '' +
     "#lb-submit{display:block;visibility:hidden;flex:none;margin:6px auto 0;font:800 17px/1.05 Fredoka,var(--font-game,sans-serif);letter-spacing:.06em;" +
       "text-align:center;color:#fff;text-shadow:0 2px 0 rgba(160,40,90,.35);padding:.42em 1em .5em;border:2px solid #fff;border-radius:999px;" +
@@ -178,8 +188,12 @@
     if (!configured) { showMsg('Leaderboard is not set up yet.'); return; }
     showMsg('Loading…');
     var tok = ++lbToken;
-    fetchBoard(song.id).then(function (rows) {
-      if (tok === lbToken) renderBoard(rows, song.id);
+    checkOpen().then(function (open) {
+      if (tok !== lbToken) return;
+      if (!open) { showMsg('The leaderboard is closed for now.\nCheck back soon!'); return; }
+      return fetchBoard(song.id).then(function (rows) {
+        if (tok === lbToken) renderBoard(rows, song.id);
+      });
     }).catch(function () {
       if (tok === lbToken) showMsg("Couldn't load the leaderboard.\nCheck your connection.");
     });
@@ -307,7 +321,10 @@
       run = ok ? { song: song, score: Math.round(score), acc: Math.round((acc || 0) * 10000) / 100, sent: false } : null;
       submitBtn.innerHTML = 'SUBMIT TO<br>LEADERBOARD';
       submitBtn.disabled = false;
-      if (ok) submitBtn.classList.add('on'); else submitBtn.classList.remove('on');
+      submitBtn.classList.remove('on');
+      if (ok) checkOpen().then(function (open) {
+        if (open && run && run.song === song) submitBtn.classList.add('on');
+      });
     }
   };
 })();
