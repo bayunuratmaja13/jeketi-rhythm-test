@@ -289,12 +289,15 @@
   }, true);
 
   function claimGifts() {
-    if (!configured || !loadSession()) return Promise.resolve(0);
+    if (!configured || !loadSession()) return Promise.resolve({ points: 0, messages: [] });
     return getToken().then(function (token) {
       var h = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
       return req(API + '/rest/v1/rpc/claim_gifts', { method: 'POST', headers: h, body: '{}' });
-    }).then(function (n) { return typeof n === 'number' ? n : 0; })
-      .catch(function () { return 0; });
+    }).then(function (r) {
+      if (typeof r === 'number') return { points: r, messages: [] };
+      if (r && typeof r.points === 'number') return { points: r.points, messages: r.messages || [] };
+      return { points: 0, messages: [] };
+    }).catch(function () { return { points: 0, messages: [] }; });
   }
 
   window.Leaderboard = {
