@@ -579,8 +579,9 @@
 #sell-confirm .sc-row { display: flex; gap: 10px; margin-top: 16px; }
 #sell-confirm button {
   flex: 1; border: 0; cursor: pointer;
-  padding: 11px 0; border-radius: 10px;
+  padding: 12px 0; border-radius: 999px;
   font: 700 18px 'Fredoka', var(--font-game), sans-serif; color: #fff;
+  letter-spacing: .04em;
 }
 #sell-confirm .sc-yes { background: var(--pink); box-shadow: 0 4px 0 rgba(180, 40, 100, 1); }
 #sell-confirm .sc-no  { background: #9aa0b4; box-shadow: 0 4px 0 #6b7188; }
