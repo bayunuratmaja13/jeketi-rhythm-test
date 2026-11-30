@@ -1,14 +1,14 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'https://gpbffmigrfacgwdjcqhj.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_sAuwhgZR34XPG--2Pk6uvw_A6kpAmVR';
+  var SUPABASE_URL = 'proxy';
+  var SUPABASE_KEY = 'proxy';
 
   var NAME_RE = /^[A-Za-z0-9]{1,10}$/;
   var LS_NAME = 'jeketi.lb.name';
   var LS_SESSION = 'jeketi.lb.session';
   var LS_MINE = 'jeketi.lb.mine.';
-  var API = SUPABASE_URL.replace(/\/+$/, '');
+  var API = '/api/lb';
   var configured = SUPABASE_URL.indexOf('YOUR') === -1 && SUPABASE_KEY.indexOf('YOUR') === -1;
 
   var HEAD = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
@@ -75,8 +75,6 @@
     return req(url, { headers: { 'apikey': SUPABASE_KEY } });
   }
 
-  // Remote on/off switch: table lb_config, row id=1, column "open" (true/false).
-  // Fails open (returns true) if the check itself can't be reached.
   function checkOpen() {
     return req(API + '/rest/v1/lb_config?select=open&id=eq.1', {
       headers: { 'apikey': SUPABASE_KEY }, cache: 'no-store'
@@ -327,4 +325,4 @@
       });
     }
   };
-})();
+})();
