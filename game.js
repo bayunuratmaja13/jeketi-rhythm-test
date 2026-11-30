@@ -222,6 +222,7 @@ function perfectRunTotal() {
 
 let useAudio = false, wallStart = 0, wallOffset = 0, pauseStartWall = 0;
 let frozenTime = 0;
+let lastPlayNow = null;
 let playToken = 0;
 let introShow = false;
 
@@ -1393,6 +1394,14 @@ function triggerGameOver() {
   showGameOverScreen();
 }
 
+// iOS Safari can blank offscreen canvases (note sprites) while the game is paused or backgrounded.
+// Re-creating them re-allocates the pixel buffers, so notes are drawn again.
+function refreshGfx() {
+  try {
+    if (FIELD.W) { buildSprites(); drawStatic(); }
+  } catch (e) {  }
+}
+
 function pauseGame() {
   if (mode !== 'playing' && mode !== 'countdown') return;
   if (mode === 'playing') {
@@ -1411,6 +1420,7 @@ function pauseGame() {
 function resumeGame() {
   if (mode !== 'paused') return;
   mode = 'countdown';
+  refreshGfx();
   if (window.Shop) Shop.setCheerPaused(false);
   countdownEnd = performance.now() + COUNTDOWN_STEP * 3;
   lastCountdownNum = 0;
@@ -1452,27 +1462,55 @@ function resyncNotes(now) {
 function endCountdown() {
   mode = 'resuming';
   countdownEl.classList.remove('show');
-  if (useAudio) {
-    try {
-      if (Math.abs(music.currentTime * 1000 - frozenTime) > 150) music.currentTime = frozenTime / 1000;
-    } catch (e) {  }
-  }
+  let done = false, played = false, seekTimer = 0, hardTimer = 0;
+
   const go = () => {
-    if (mode !== 'resuming') return;
+    if (done || mode !== 'resuming') return;
+    done = true;
+    clearTimeout(seekTimer); clearTimeout(hardTimer);
+    music.removeEventListener('seeked', onSeeked);
     if (!useAudio) wallOffset += performance.now() - pauseStartWall;
     mode = 'playing';
     lastFrameT = 0;
+    lastPlayNow = null;
     resetClock();
-    if (useAudio && Math.abs(smoothT - frozenTime) > 300) smoothT = frozenTime;
+    if (useAudio && Math.abs(smoothT - frozenTime) > 300) {
+      // the audio did not come back at the paused position: run the clock from the paused time
+      smoothT = frozenTime;
+      anchorAudio = frozenTime;
+      anchorPerf = smoothPerf = performance.now();
+    }
     resyncNotes(getSongTime());
     for (let i = 0; i < active.length; i++) {
       const n = active[i];
       if (n.holding && !n.judged && !pressedLanes.has(n.lane)) breakHold(n);
     }
   };
-  const p = music.play();
-  if (p && p.then) p.then(go, go);
-  else go();
+
+  const startPlay = () => {
+    if (played || done) return;
+    played = true;
+    clearTimeout(seekTimer);
+    const p = music.play();
+    if (p && p.then) p.then(go, go);
+    else go();
+  };
+  function onSeeked() { music.removeEventListener('seeked', onSeeked); startPlay(); }
+
+  // safety net: never stay stuck in 'resuming' (play() or the seek can stall on some phones)
+  hardTimer = setTimeout(go, 4000);
+
+  if (useAudio) {
+    try {
+      if (Math.abs(music.currentTime * 1000 - frozenTime) > 150) {
+        music.addEventListener('seeked', onSeeked);
+        seekTimer = setTimeout(startPlay, 1200);
+        music.currentTime = frozenTime / 1000;
+        return;
+      }
+    } catch (e) {  }
+  }
+  startPlay();
 }
 
 function releaseAllInputs() {
@@ -4849,6 +4887,7 @@ function startPlayback() {
     resetClock();
     mode = 'playing';
     lastFrameT = 0;
+    lastPlayNow = null;
     startUpdateLoop();
   };
 
@@ -5456,6 +5495,7 @@ document.addEventListener('visibilitychange', () => {
     stopPreview();
     if (mode === 'playing' || mode === 'countdown') pauseGame();
   }
+  else if (mode === 'paused') refreshGfx();
 });
 
 function updateBeat(now, dt) {
@@ -5517,6 +5557,9 @@ function update(ts) {
   trackPerformance(dt);
   if (DBG) dbgTick(dt);
   const now = getSongTime();
+  // clock jumped backwards (audio re-seek / restart after pause): rebuild the visible notes
+  if (lastPlayNow !== null && now < lastPlayNow - 300) resyncNotes(now);
+  lastPlayNow = now;
 
   while (spawnIdx < queue.length && queue[spawnIdx].time - APPROACH_TIME - SPAWN_LEAD <= now) {
     const n = queue[spawnIdx++];
