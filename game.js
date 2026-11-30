@@ -158,7 +158,9 @@ const approachFor = (speed) => Math.round(10000 / (2 + 1.6 * speed));
 let APPROACH_TIME = approachFor(SPEED_DEFAULT);
 const HIT_WINDOWS = { PERFECT: 40, GREAT: 80, GOOD: 130, BAD: 200 };
 const MAX_WINDOW = HIT_WINDOWS.BAD;
-const KEY_TO_LANE = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 };
+const DEFAULT_KEYS = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+const RESERVED_KEYS = ['Escape', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight'];
+let KEY_TO_LANE = {};
 const HOLD_GRACE = 100;
 const HOLD_TICK_INTERVAL = 100;
 const HOLD_TICK_POINTS = 15;
@@ -255,12 +257,13 @@ function buzz(ms) {
   navigator.vibrate(ms);
 }
 const OPT_KEY = 'jeketi.options';
-const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT };
+const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT, keys: DEFAULT_KEYS.slice() };
 try {
   const o = JSON.parse(localStorage.getItem(OPT_KEY) || '{}');
   if (typeof o.music === 'number') OPT.music = Math.max(0, Math.min(1, o.music));
   if (typeof o.sfx === 'number') OPT.sfx = Math.max(0, Math.min(1, o.sfx));
   if (typeof o.vib === 'boolean') OPT.vib = o.vib;
+  if (Array.isArray(o.keys) && o.keys.length === 4 && o.keys.every((k) => typeof k === 'string' && k && RESERVED_KEYS.indexOf(k) < 0) && new Set(o.keys).size === 4) OPT.keys = o.keys.slice();
   if (o.gfxReset === GFX_RESET_VER && typeof o.gfx === 'boolean') OPT.gfx = o.gfx;
   if (o.speedReset === SPEED_RESET_VER && typeof o.speed === 'number' && isFinite(o.speed)) {
     const sp = o.speedScale === SPEED_SCALE ? o.speed : (o.speed - 2) / 1.6;
@@ -268,6 +271,15 @@ try {
   }
 } catch (e) {  }
 APPROACH_TIME = approachFor(OPT.speed);
+function rebuildKeyMap() { KEY_TO_LANE = {}; OPT.keys.forEach((code, i) => { KEY_TO_LANE[code] = i; }); }
+rebuildKeyMap();
+function keyLabel(code) {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  if (/^Numpad\d$/.test(code)) return 'N' + code.slice(6);
+  const names = { Space: 'SPACE', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', ArrowUp: '\u2191', ArrowDown: '\u2193', ShiftLeft: 'L-SHIFT', ShiftRight: 'R-SHIFT', ControlLeft: 'L-CTRL', ControlRight: 'R-CTRL', AltLeft: 'L-ALT', AltRight: 'R-ALT' };
+  return names[code] || code.replace(/^(Numpad|Arrow)/, '').toUpperCase();
+}
 function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(Object.assign({ speedScale: SPEED_SCALE, speedReset: SPEED_RESET_VER, gfxReset: GFX_RESET_VER }, OPT))); } catch (e) {  } }
 
 const LITE_DPR = 0.75;
@@ -5378,6 +5390,18 @@ optionEl.innerHTML = `
       <button type="button" class="opt-toggle" id="opt-gfx" role="switch"></button>
     </div>
     <div class="opt-hint">Graphics ON adds beat glow, lane beams, screen shake and more particles. It can lag on phones.</div>
+    <div id="opt-keys-block">
+      <div class="opt-row">
+        <span class="opt-label">Keys</span>
+        <div class="opt-keys" id="opt-keys">
+          <button type="button" class="opt-key" data-lane="0"></button>
+          <button type="button" class="opt-key" data-lane="1"></button>
+          <button type="button" class="opt-key" data-lane="2"></button>
+          <button type="button" class="opt-key" data-lane="3"></button>
+        </div>
+      </div>
+      <div class="opt-hint opt-keys-hint"><span id="opt-keys-msg">PC only. Click a lane, then press the key you want.</span><button type="button" class="opt-toggle opt-keys-reset" id="opt-keys-reset">RESET</button></div>
+    </div>
     <button type="button" class="gif-btn opt-done"><span class="back-pill option-pill">DONE</span></button>
   </div>`;
 document.body.appendChild(optionEl);
@@ -5386,6 +5410,11 @@ const optSfx = optionEl.querySelector('#opt-sfx'), optSfxV = optionEl.querySelec
 const optVib = optionEl.querySelector('#opt-vib'), optGfx = optionEl.querySelector('#opt-gfx');
 const optSpeed = optionEl.querySelector('#opt-speed'), optSpeedV = optionEl.querySelector('#opt-speed-v');
 const speedDemo = optionEl.querySelector('#opt-speed-demo'), speedDemoNotes = speedDemo.querySelectorAll('.osd-note');
+const optKeyBtns = Array.from(optionEl.querySelectorAll('.opt-key'));
+const optKeysMsg = optionEl.querySelector('#opt-keys-msg'), optKeysReset = optionEl.querySelector('#opt-keys-reset');
+const KEYS_MSG = 'PC only. Click a lane, then press the key you want.';
+optionEl.querySelector('#opt-keys-block').style.display = PHONE_FX ? 'none' : '';
+let rebindLane = -1;
 let speedAnims = [];
 
 function stopSpeedDemo() { speedAnims.forEach(a => a.cancel()); speedAnims = []; }
@@ -5409,7 +5438,39 @@ function startSpeedDemo() {
 }
 optionEl.querySelector('#opt-vib-row').style.display = navigator.vibrate ? '' : 'none';
 
+function syncKeys() {
+  optKeyBtns.forEach((b, i) => {
+    const waiting = i === rebindLane;
+    b.textContent = waiting ? '...' : keyLabel(OPT.keys[i]);
+    b.classList.toggle('waiting', waiting);
+  });
+  optKeysMsg.textContent = rebindLane >= 0 ? 'Press a key for this lane (Esc to cancel).' : KEYS_MSG;
+  optKeysReset.style.visibility = OPT.keys.every((k, i) => k === DEFAULT_KEYS[i]) ? 'hidden' : '';
+}
+function cancelRebind() { if (rebindLane >= 0) { rebindLane = -1; syncKeys(); } }
+function setLaneKey(lane, code) {
+  const other = OPT.keys.indexOf(code);
+  if (other >= 0 && other !== lane) OPT.keys[other] = OPT.keys[lane];
+  OPT.keys[lane] = code;
+  rebuildKeyMap();
+  saveOpt();
+}
+optKeyBtns.forEach((b, i) => b.addEventListener('click', () => { rebindLane = rebindLane === i ? -1 : i; syncKeys(); }));
+optKeysReset.addEventListener('click', () => { rebindLane = -1; OPT.keys = DEFAULT_KEYS.slice(); rebuildKeyMap(); saveOpt(); syncKeys(); });
+document.addEventListener('keydown', (e) => {
+  if (rebindLane < 0) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat) return;
+  if (e.code === 'Escape') { cancelRebind(); return; }
+  if (RESERVED_KEYS.indexOf(e.code) >= 0 || !e.code) return;
+  setLaneKey(rebindLane, e.code);
+  rebindLane = -1;
+  syncKeys();
+  document.addEventListener('keyup', (ev) => ev.preventDefault(), { capture: true, once: true });
+}, true);
+
 function syncOptions() {
+  syncKeys();
   optMusic.value = Math.round(OPT.music * 100); optMusicV.textContent = Math.round(OPT.music * 100) + '%';
   optSfx.value = Math.round(OPT.sfx * 100); optSfxV.textContent = Math.round(OPT.sfx * 100) + '%';
   optSpeed.value = OPT.speed; optSpeedV.textContent = OPT.speed.toFixed(1);
@@ -5422,7 +5483,7 @@ function openOptions() {
   startSpeedDemo();
   setTimeout(() => optionEl.querySelector('.opt-done').focus({ preventScroll: true }), 40);
 }
-function closeOptions() { optionEl.classList.remove('show'); stopSpeedDemo(); }
+function closeOptions() { cancelRebind(); optionEl.classList.remove('show'); stopSpeedDemo(); }
 
 document.getElementById('option-btn').addEventListener('click', openOptions);
 optionEl.querySelector('.opt-done').addEventListener('click', closeOptions);
