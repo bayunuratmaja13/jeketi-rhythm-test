@@ -384,9 +384,7 @@
   z-index: 900;
   display: none;
   align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at 50% 45%, rgba(70, 22, 80, .8), rgba(5, 2, 10, .95));
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  background: radial-gradient(ellipse at 50% 45%, rgba(70, 22, 80, .94), rgba(5, 2, 10, .98));
 }
 #card-viewer.show { display: flex; animation: fade-in .25s ease-out; }
 .cv-stage { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); }
@@ -588,3 +586,8 @@
 #sell-confirm button:active { transform: translateY(3px); box-shadow: none; }
 @keyframes sc-fade { from { opacity: 0; } }
 @keyframes sc-pop  { from { transform: scale(.7); opacity: 0; } }
+
+/* combine animation: keep the cards flying in the overlay cheap (low memory on iOS) */
+.cmb .tcard, .cmb .tcard * { animation: none !important; transition: none !important; }
+.cmb .tcard .tc-glow, .cmb .tcard .tc-foil, .cmb .tcard .tc-sheen, .cmb .tcard .tc-sweep, .cmb .tcard .sp { display: none !important; }
+.cmb .tcard .tc-badge { filter: none !important; }

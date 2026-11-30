@@ -283,10 +283,10 @@ body.squad-on #menu-screen { box-sizing: border-box; padding-bottom: var(--sq-h,
 
 .cmb { overflow: hidden; }
 .cmb-row { position: relative; display: block; width: 100%; height: calc(var(--cw) * 1.5); }
-.cmb-c { position: absolute; left: 50%; top: 50%; width: var(--cw); margin: calc(var(--cw) * -.667) 0 0 calc(var(--cw) * -.5); will-change: transform, filter; }
+.cmb-c { position: absolute; left: 50%; top: 50%; width: var(--cw); margin: calc(var(--cw) * -.667) 0 0 calc(var(--cw) * -.5); will-change: transform; }
 .cmb-rays {
   position: absolute; left: var(--cx, 50%); top: var(--cy, 45%);
-  width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax;
+  width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax;
   background: repeating-conic-gradient(color-mix(in srgb, var(--ca) 50%, transparent) 0 7deg, transparent 7deg 18deg);
   -webkit-mask-image: radial-gradient(closest-side, #000 8%, transparent 70%); mask-image: radial-gradient(closest-side, #000 8%, transparent 70%);
   opacity: 0; pointer-events: none; will-change: transform, opacity;
@@ -295,13 +295,13 @@ body.squad-on #menu-screen { box-sizing: border-box; padding-bottom: var(--sq-h,
   position: absolute; left: var(--cx, 50%); top: var(--cy, 45%);
   width: calc(var(--cw) * 1.6); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(closest-side, #fff 0%, var(--ca) 40%, transparent 72%);
-  mix-blend-mode: screen; opacity: 0; transform: translate(-50%, -50%) scale(.2); pointer-events: none; will-change: transform, opacity;
+  opacity: 0; transform: translate(-50%, -50%) scale(.2); pointer-events: none; will-change: transform, opacity;
 }
 .cmb-pillar {
   position: absolute; top: 0; bottom: 0; left: var(--cx, 50%);
   width: calc(var(--cw) * .9); margin-left: calc(var(--cw) * -.45);
   background: linear-gradient(90deg, transparent, #fff 30%, var(--ca) 50%, #fff 70%, transparent);
-  mix-blend-mode: screen; opacity: 0; transform: scaleX(0); pointer-events: none;
+  opacity: 0; transform: scaleX(0); pointer-events: none;
 }
 .cmb-flash { z-index: 5; }
 .cmb-title { position: relative; z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 4px; }

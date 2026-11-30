@@ -320,7 +320,7 @@
           const d = combine(m.id, ti);
           const fresh = d && d.isNew;
           openViewer(m, TIERS[next], { reveal: true, title: fresh ? 'NEW TIER!' : 'COMBINED!', isNew: fresh, n: d ? d.n : 1 });
-          refreshAll();
+          setTimeout(refreshAll, 700);
         });
       }, !ok);
     }
@@ -439,7 +439,7 @@
     for (let i = 0; i < n; i++) {
       const w = document.createElement('div');
       w.className = 'cmb-c';
-      w.appendChild(makeCard(m, TIERS[ti], true));
+      w.appendChild(makeCard(m, TIERS[ti], true, false, true));
       row.appendChild(w);
       wraps.push(w);
     }
