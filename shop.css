@@ -406,3 +406,8 @@ body.low-fx .cc-bob, body.low-fx .cc-aura, body.low-fx .cc-spark { animation: no
 }
 body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
 @media (prefers-reduced-motion: reduce) { body.squad-on #squad-girl { animation: none; } }
+
+/* 50% off sale */
+.sh-ribbon.sale { background: #ffcf2e; color: #5a2a00; border-color: #fff; }
+.sh-was { opacity: .65; text-decoration: line-through; text-decoration-thickness: 2px; font-size: .85em; margin-right: 2px; }
+.sh-odds-box s { opacity: .6; }

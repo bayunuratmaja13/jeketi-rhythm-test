@@ -41,6 +41,10 @@
   }
   const PITY_A = 15;
   const SHOP_ORDER = ['daily', 'standard', 'premium', 'oshi'];
+  const SALE = 0.52; // 48% off every pack. Set to 1 to end the sale.
+  const basePrice = (kind) => Packs.PACKS[kind].price;
+  const priceOf = (kind) => { const p = basePrice(kind); return p > 0 ? Math.max(1, Math.round(p * SALE)) : 0; };
+  const onSale = (kind) => SALE < 1 && basePrice(kind) > 0;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -118,11 +122,12 @@
     const P = Packs.PACKS[kind];
     const left = kind === 'daily' ? cooldownLeft(kind) : 0;
     const first = !S.firstDone[kind];
-    const free = P.price === 0 || (first && kind === 'daily');
-    const st = { kind, price: P.price, free, first, left, ok: false, reason: '' };
+    const price = priceOf(kind);
+    const free = price === 0 || (first && kind === 'daily');
+    const st = { kind, price, free, first, left, ok: false, reason: '' };
     if (P.oshi && !getOshi()) { st.needsOshi = true; st.reason = 'Pick an oshi first'; return st; }
     if (left > 0) { st.reason = 'locked'; return st; }
-    if (!free && Points.get() < P.price) { st.reason = 'Not enough Points'; return st; }
+    if (!free && Points.get() < price) { st.reason = 'Not enough Points'; return st; }
     st.ok = true;
     return st;
   }
@@ -134,14 +139,14 @@
     const st = packStatus(kind);
     if (!st.ok) return false;
     const P = Packs.PACKS[kind];
-    if (!st.free && !Points.spend(P.price)) return false;
+    if (!st.free && !Points.spend(st.price)) return false;
     const before = { fd: S.firstDone[kind], cd: S.cd[kind], pity: S.pity };
     S.firstDone[kind] = 1;
     if (kind === 'daily') S.cd[kind] = now() + COOLDOWN_MS;
     save();
     const drops = Packs.open(kind);
     if (!drops) {
-      if (!st.free) Points.add(P.price);
+      if (!st.free) Points.add(st.price);
       if (before.fd) S.firstDone[kind] = before.fd; else delete S.firstDone[kind];
       if (before.cd) S.cd[kind] = before.cd; else delete S.cd[kind];
       S.pity = before.pity;
@@ -293,6 +298,7 @@
       const art = h('div', 'sh-art');
       art.appendChild(packArt(kind));
       if (st.ok && st.free) art.appendChild(h('div', 'sh-ribbon', st.first && P.price ? 'FIRST TIME FREE' : 'FREE'));
+      else if (onSale(kind)) art.appendChild(h('div', 'sh-ribbon sale', Math.round((1 - SALE) * 100) + '% OFF'));
       if (st.left > 0) art.appendChild(h('div', 'sh-lock', '🔒'));
       t.appendChild(art);
       t.appendChild(h('div', 'sh-name', esc(P.name)));
@@ -302,8 +308,8 @@
       if (st.needsOshi) { b.textContent = 'PICK OSHI'; b.classList.add('alt'); }
       else if (st.left > 0) { b.textContent = 'LOCKED'; b.disabled = true; info.textContent = mmss(st.left); }
       else if (st.free) { b.textContent = 'OPEN · FREE'; b.classList.add('gold'); }
-      else if (st.ok) { b.innerHTML = 'OPEN · ' + fmt(P.price) + ' <small>Point</small>'; }
-      else { b.innerHTML = fmt(P.price) + ' <small>Point</small>'; b.disabled = true; info.textContent = 'Need ' + fmt(P.price - Points.get()) + ' more'; }
+      else if (st.ok) { b.innerHTML = 'OPEN · ' + (onSale(kind) ? '<s class="sh-was">' + fmt(basePrice(kind)) + '</s> ' : '') + fmt(st.price) + ' <small>Point</small>'; }
+      else { b.innerHTML = (onSale(kind) ? '<s class="sh-was">' + fmt(basePrice(kind)) + '</s> ' : '') + fmt(st.price) + ' <small>Point</small>'; b.disabled = true; info.textContent = 'Need ' + fmt(st.price - Points.get()) + ' more'; }
       b.addEventListener('click', () => onPack(kind));
       art.addEventListener('click', () => { if (!b.disabled) onPack(kind); });
       t.appendChild(b); t.appendChild(info);
@@ -333,7 +339,7 @@
     let html = '<h3>ODDS &amp; RULES</h3><table><tr><th>Pack</th><th>Price</th><th>C</th><th>B</th><th>A</th><th>Guarantee</th></tr>';
     SHOP_ORDER.forEach(k => {
       const P = Packs.PACKS[k], sum = P.odds.C + P.odds.B + P.odds.A;
-      html += '<tr><td>' + esc(P.name.replace(' Pack', '')) + '</td><td>' + (P.price ? fmt(P.price) : 'FREE') + '</td><td>' + Math.round(P.odds.C / sum * 100) + '%</td><td>' + Math.round(P.odds.B / sum * 100) + '%</td><td>' + Math.round(P.odds.A / sum * 100) + '%</td><td>' + P.minBest + '+</td></tr>';
+      html += '<tr><td>' + esc(P.name.replace(' Pack', '')) + '</td><td>' + (P.price ? (onSale(k) ? '<s>' + fmt(P.price) + '</s> ' : '') + fmt(priceOf(k)) : 'FREE') + '</td><td>' + Math.round(P.odds.C / sum * 100) + '%</td><td>' + Math.round(P.odds.B / sum * 100) + '%</td><td>' + Math.round(P.odds.A / sum * 100) + '%</td><td>' + P.minBest + '+</td></tr>';
     });
     html += '</table><ul><li>The <b>Daily Pack</b> is ' + (Packs.PACKS.daily.price ? 'free the first time you open it' : 'free') + '. All other packs cost Points.</li><li>Only the <b>Daily Pack</b> is locked for 24 hours after opening. Every other pack can be opened again right away.</li><li>Packs only hold C, B and A cards. <b>Combine</b> cards of the same member and tier to rank up: ' + C().COMBINE_NEED.map((n, i) => n + '× ' + C().TIERS[i].id + ' → ' + C().TIERS[i + 1].id).join(', ') + ' (S and SS come only from combining).</li><li>Oshi Pack: each card has a ' + Math.round(Packs.PACKS.oshi.oshi * 100) + '% chance to be your oshi.</li><li>Pity: ' + (PITY_A - 1) + ' packs in a row without an A card, and the next one has one.</li></ul>';
     b.innerHTML = html;
