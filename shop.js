@@ -571,6 +571,7 @@
     if (!window.Cards || !C().ownedIds) return;
     const q = C().ownedIds().slice();
     const step = (dl) => {
+      if (!sqOn) return;
       let n = 0;
       while (q.length && n < 3 && (!dl || !dl.timeRemaining || dl.timeRemaining() > 4)) {
         try { sqCardEl(q.shift()).querySelectorAll('img').forEach(im => { if (im.decode) im.decode().catch(() => {}); }); } catch (e) {  }
@@ -646,7 +647,13 @@
     sqBar.classList.toggle('show', on);
     document.body.classList.toggle('squad-on', on);
     showSqGirl(on);
-    if (on) { renderSquad(); warmSquad(); } else measureSquad();
+    if (on) { renderSquad(); warmSquad(); }
+    else {
+      measureSquad();
+      // In a song: drop the cached (decoded) equipped-card elements to free memory.
+      const g = $('game');
+      if (g && g.style.display !== 'none') { sqCache.clear(); sqSig = ''; sqGrid.replaceChildren(); }
+    }
   }
   (() => {
     const menu = $('menu-screen');

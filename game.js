@@ -995,7 +995,11 @@ const Store = (() => {
     } catch (e) {  }
   }
   const coverKeep = [];
+  // Decoded cover bitmaps are kept alive on purpose (smooth carousel), but that is a lot of RAM.
+  // Skip on iOS, and let startSong() release them before gameplay.
+  function releaseCovers() { coverKeep.length = 0; }
   function warmCovers() {
+    if (IS_IOS || coverKeep.length) return;
     const songs = Array.isArray(window.SONGS) ? window.SONGS : [];
     const idle = window.requestIdleCallback || (fn => setTimeout(fn, 400));
     let i = 0;
@@ -1012,7 +1016,7 @@ const Store = (() => {
       idle(next);
     })();
   }
-  return { prefetchChart, keepAudio, warmCovers };
+  return { prefetchChart, keepAudio, warmCovers, releaseCovers };
 })();
 
 function beginSong(song) { askPlay(song); }
@@ -1030,6 +1034,7 @@ function freeSongBlob() {
   if (songBlobUrl) { try { URL.revokeObjectURL(songBlobUrl); } catch (e) {  } }
   songBlobUrl = null; songBlobFor = '';
 }
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 async function loadSongAudio(song) {
   if (!song || !song.audio || !window.fetch || !window.URL || !URL.createObjectURL) return null;
   if (songBlobUrl && songBlobFor === song.audio) return songBlobUrl;
@@ -1051,6 +1056,7 @@ async function startSong(song) {
   songStarting = true; songStartingAt = performance.now();
   window.dispatchEvent(new Event('jeketi:busy'));
   releasePreview();
+  try { Store.releaseCovers(); } catch (e) {  }
   currentSong = song;
   lastPlayedId = song.id;
   showGameScreen();
@@ -2099,7 +2105,7 @@ function layoutField() {
   if (!W || !H) return;
   const F = FIELD;
   const dprCap = qLowRes ? LITE_DPR : OPT.gfx ? (COARSE ? 1.25 : 1.5) : 1;
-  const pxCap = qLowRes ? 0.55e6 : OPT.gfx ? (COARSE ? 0.8e6 : 1.0e6) : 1.0e6, dprMin = qLowRes ? 0.5 : 1;
+  const pxCap = qLowRes ? 0.55e6 : OPT.gfx ? (COARSE ? 0.8e6 : 1.0e6) : (COARSE ? 0.8e6 : 1.0e6), dprMin = qLowRes ? 0.5 : COARSE ? 0.6 : 1;
   let dpr = Math.min(window.devicePixelRatio || 1, dprCap);
   while (W * H * dpr * dpr > pxCap && dpr > dprMin) dpr = Math.max(dprMin, dpr - 0.25);
   layoutVer++;
@@ -3080,7 +3086,8 @@ const petals = (() => {
     w = window.innerWidth;
     h = window.innerHeight;
     dpr = COARSE ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
-    while (w * h * dpr * dpr > 1.2e6 && dpr > 1) dpr = Math.max(1, dpr - 0.25);
+    const dprFloor = COARSE ? 0.6 : 1;
+    while (w * h * dpr * dpr > (COARSE ? 0.8e6 : 1.2e6) && dpr > dprFloor) dpr = Math.max(dprFloor, dpr - 0.1);
     cv.width = Math.floor(w * dpr);
     cv.height = Math.floor(h * dpr);
   }

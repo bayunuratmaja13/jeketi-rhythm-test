@@ -85,8 +85,11 @@ async function packFetch(url) {
   finally { packCtl.delete(ac); }
 }
 
-async function rangeFrom(cached, rangeHeader) {
-  const blob = await cached.blob();
+let rangeMemoKey = '', rangeMemoBlob = null;
+async function rangeFrom(cached, rangeHeader, memoKey) {
+  // Audio elements send many Range requests; don't re-read the whole song from the cache each time.
+  let blob = memoKey && rangeMemoKey === memoKey ? rangeMemoBlob : null;
+  if (!blob) { blob = await cached.blob(); rangeMemoKey = memoKey || ''; rangeMemoBlob = blob; }
   const size = blob.size;
   const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
   let start = m && m[1] !== '' ? parseInt(m[1], 10) : 0;
@@ -111,7 +114,7 @@ async function audioResponse(req, u) {
     const cached = await cache.match(keyOf(u));
     if (cached) {
       const range = req.headers.get('range');
-      return range ? await rangeFrom(cached.clone(), range) : cached;
+      return range ? await rangeFrom(cached.clone(), range, u.pathname) : cached;
     }
   } catch (err) {  }
   return fetch(req);
