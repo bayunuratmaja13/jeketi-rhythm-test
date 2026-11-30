@@ -59,12 +59,11 @@
   const DEF = {};
   Object.keys(POOL).forEach(tier => POOL[tier].forEach(d => { DEF[d.id] = Object.assign({ tier }, d); }));
 
-  let dayOffset = 0;
-  const nowDate = () => new Date(Date.now() + dayOffset * 864e5);
   const pad = (n) => String(n).padStart(2, '0');
-  const dateKey = () => { const d = nowDate(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-  const dayNum = () => { const d = nowDate(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-  const msToMidnight = () => { const d = nowDate(), n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); return n - d; };
+  const timeOk = () => !!(window.TT && TT.ok());
+  const dateKey = () => (timeOk() ? TT.dayKey() : null);
+  const dayNum = () => (timeOk() ? TT.dayNum() : null);
+  const msToMidnight = () => (timeOk() ? TT.msToReset() : 0);
   function rng(seed) {
     let h = 1779033703 ^ seed.length;
     for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
@@ -84,7 +83,7 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {  } };
 
   const songs = () => (Array.isArray(window.SONGS) ? window.SONGS : []);
-  function featuredSong() { const s = songs(); return s.length ? s[dayNum() % s.length] : null; }
+  function featuredSong() { const s = songs(), n = dayNum(); return s.length && n != null ? s[n % s.length] : null; }
   const isTodaysSong = (id) => { const f = featuredSong(); return !!f && id != null && f.id === id; };
   const bonusUsed = () => (S.fb && S.fb.date === dateKey() ? Number(S.fb.used) || 0 : 0);
   const bonusLeft = () => Math.max(0, FEATURED_LIMIT - bonusUsed());
@@ -93,6 +92,7 @@
 
   function ensureToday() {
     const t = dateKey();
+    if (!t) return;
     const ok = S.m && S.m.date === t && S.m.list.length === 3 && S.m.list.every(it => DEF[it.id]);
     if (ok) return;
     const r = rng('missions:' + t);
@@ -132,7 +132,8 @@
     S.m.bonus = 1; Points.add(ALL_BONUS); save(); refreshDot(); render();
   }
 
-  const canCheckIn = () => S.last !== dateKey();
+  const canCheckIn = () => { const k = dateKey(); return !!k && k > String(S.last || ''); };
+  let busy = false;
   const nextDay = () => (S.day >= 7 ? 1 : S.day + 1);
   function packKinds() {
     try {
@@ -159,12 +160,18 @@
     } catch (e) {  }
     return false;
   }
-  function checkIn() {
-    if (!canCheckIn()) return;
-    const d = nextDay();
-    if (!giveReward(DAYS[d - 1])) { toast('Something is already opening. Try again in a moment.'); return; }
-    S.day = d; S.last = dateKey(); S.total = (S.total || 0) + 1;
-    save(); refreshDot(); render();
+  async function checkIn() {
+    if (busy || !canCheckIn()) return;
+    busy = true;
+    try {
+      const live = window.TT ? await TT.verify() : false;
+      if (!live) { toast('Could not verify the time. Check your connection.'); return; }
+      if (!canCheckIn()) { render(); return; }
+      const d = nextDay();
+      if (!giveReward(DAYS[d - 1])) { toast('Something is already opening. Try again in a moment.'); return; }
+      S.day = d; S.last = dateKey(); S.total = (S.total || 0) + 1;
+      save(); refreshDot(); render();
+    } finally { busy = false; }
   }
 
   function hasNew() {
@@ -234,8 +241,8 @@
     const missionDot = S.m.list.some(it => !it.c && it.p >= DEF[it.id].target) || bonusReady;
     body.innerHTML =
       '<section class="dy-col dy-left"><h3 class="dy-rib pink">CHECK-IN' + (can ? '<i class="dy-dot"></i>' : '') + '</h3><div class="dy-days">' + days + '</div>' +
-      '<button class="dy-checkin-btn" type="button"' + (can ? '' : ' disabled') + '>' + (can ? 'CHECK IN · DAY ' + nd : 'COME BACK TOMORROW') + '</button>' +
-      '<div class="dy-note">Missing a day never resets your calendar.</div></section>' +
+      '<button class="dy-checkin-btn" type="button"' + (can ? '' : ' disabled') + '>' + (can ? 'CHECK IN · DAY ' + nd : (timeOk() ? 'COME BACK TOMORROW' : 'CONNECTING…')) + '</button>' +
+      '<div class="dy-note">Missing a day never resets your calendar. New day starts at 00:00 ' + (window.TT ? TT.RESET_LABEL : 'WIB') + '.</div></section>' +
       '<section class="dy-col dy-right"><h3 class="dy-rib blue">MISSIONS' + (missionDot ? '<i class="dy-dot"></i>' : '') + '<small class="dy-reset">new in <b></b></small></h3>' +
       feat + '<div class="dy-mlist">' + ml + '</div>' + bonus + '</section>';
     tickReset();
@@ -244,9 +251,10 @@
   function tickReset() {
     const el = body.querySelector('.dy-reset b');
     if (!el) return;
+    if (!timeOk()) { el.textContent = '--:--:--'; return; }
     const s = Math.ceil(msToMidnight() / 1000);
     el.textContent = [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(v => pad(v)).join(':');
-    if (dateKey() !== S.m.date) { ensureToday(); render(); refreshDot(); }
+    const k = dateKey(); if (k && k !== S.m.date) { ensureToday(); render(); refreshDot(); }
   }
   function show() { ensureToday(); render(); screen.classList.add('show'); clearInterval(timer); timer = setInterval(tickReset, 1000); }
   function hide() { screen.classList.remove('show'); clearInterval(timer); refreshDot(); }
@@ -261,6 +269,7 @@
   });
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && isOpen()) { e.preventDefault(); hide(); } });
   if (btn) btn.addEventListener('click', show);
+  window.addEventListener('tt:ready', () => { ensureToday(); refreshDot(); if (isOpen()) render(); });
   window.addEventListener('packs:closed', () => { if (isOpen()) render(); refreshDot(); });
   window.addEventListener('focus', () => { refreshDot(); if (isOpen()) render(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshDot(); if (isOpen()) render(); } });
@@ -286,7 +295,7 @@
   window.Daily = {
     isFeatured, featuredSong, featuredId: () => { const f = featuredSong(); return f ? f.id : null; },
     FEATURED_MULT, FEATURED_LIMIT, bonusLeft, onRun, show, hide, refresh: refreshDot,
-    debugNextDay() { dayOffset++; ensureToday(); refreshDot(); if (isOpen()) render(); return dateKey(); },
-    reset() { S = fresh(); dayOffset = 0; save(); ensureToday(); refreshDot(); if (isOpen()) render(); },
+    debugNextDay() { if (!window.TT || !TT.isLocal) return null; TT.debugShift(1); ensureToday(); refreshDot(); if (isOpen()) render(); return dateKey(); },
+    reset() { if (!window.TT || !TT.isLocal) return; S = fresh(); save(); ensureToday(); refreshDot(); if (isOpen()) render(); },
   };
 })();

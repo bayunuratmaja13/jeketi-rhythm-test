@@ -113,7 +113,8 @@
   const getOshi = () => (S.oshi && member(S.oshi) ? S.oshi : null);
   function setOshi(id) { S.oshi = id && member(id) ? id : null; save(); changed(); }
 
-  const now = () => Date.now();
+  const timeOk = () => !!(window.TT && TT.ok());
+  const now = () => (timeOk() ? TT.now() : Date.now());
   function cooldownLeft(kind) {
     const t = S.cd[kind] || 0;
     return Math.max(0, Math.min(t - now(), COOLDOWN_MS));
@@ -125,6 +126,7 @@
     const price = priceOf(kind);
     const free = price === 0 || (first && kind === 'daily');
     const st = { kind, price, free, first, left, ok: false, reason: '' };
+    if (kind === 'daily' && !timeOk()) { st.wait = true; st.reason = 'Connecting to server'; return st; }
     if (P.oshi && !getOshi()) { st.needsOshi = true; st.reason = 'Pick an oshi first'; return st; }
     if (left > 0) { st.reason = 'locked'; return st; }
     if (!free && Points.get() < price) { st.reason = 'Not enough Points'; return st; }
@@ -305,7 +307,8 @@
       t.appendChild(h('div', 'sh-sub', esc(kind === 'oshi' && getOshi() ? 'Boosted chance of ' + member(getOshi()).name : P.sub)));
       const b = h('button', 'sh-btn');
       const info = h('div', 'sh-timer');
-      if (st.needsOshi) { b.textContent = 'PICK OSHI'; b.classList.add('alt'); }
+      if (st.wait) { b.textContent = 'CONNECTING…'; b.disabled = true; info.textContent = 'Needs internet'; }
+      else if (st.needsOshi) { b.textContent = 'PICK OSHI'; b.classList.add('alt'); }
       else if (st.left > 0) { b.textContent = 'LOCKED'; b.disabled = true; info.textContent = mmss(st.left); }
       else if (st.free) { b.textContent = 'OPEN · FREE'; b.classList.add('gold'); }
       else if (st.ok) { b.innerHTML = 'OPEN · ' + (onSale(kind) ? '<s class="sh-was">' + fmt(basePrice(kind)) + '</s> ' : '') + fmt(st.price) + ' <small>Point</small>'; }
@@ -320,9 +323,24 @@
     const st = packStatus(kind);
     if (st.needsOshi) { pickOshi(() => renderShop()); return; }
     if (!st.ok) { snd('locked'); return; }
+    if (kind === 'daily') { verifyThen(kind); return; }
     openPack(kind);
   }
+  // the Daily Pack only opens after a fresh check with the server clock
+  let verifying = false;
+  function verifyThen(kind) {
+    if (verifying) return;
+    verifying = true;
+    Promise.resolve(window.TT ? TT.verify() : false).then(live => {
+      verifying = false;
+      if (live && packStatus(kind).ok) { openPack(kind); return; }
+      snd('locked');
+      const el = row.querySelector('.sh-tile.k-' + kind + ' .sh-timer');
+      if (el) el.textContent = live ? 'Not ready yet' : 'Could not verify time';
+    });
+  }
   window.addEventListener('packs:closed', () => { if (openName === 'shop') renderShop(); changed(); });
+  window.addEventListener('tt:ready', () => { if (openName === 'shop') renderShop(); changed(); });
 
   function tickShop() {
     if (openName !== 'shop') return;
