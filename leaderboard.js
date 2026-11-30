@@ -60,13 +60,22 @@
   }
 
   function submitScore(songId, name, score, accPct) {
-    return getToken().then(function (token) {
-      var h = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
-      return req(API + '/rest/v1/rpc/submit_score', {
-        method: 'POST', headers: h,
-        body: JSON.stringify({ p_song_id: songId, p_name: name, p_score: score, p_accuracy: accPct })
+    function attempt(retried) {
+      return getToken().then(function (token) {
+        var h = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+        return req(API + '/rest/v1/rpc/submit_score', {
+          method: 'POST', headers: h,
+          body: JSON.stringify({ p_song_id: songId, p_name: name, p_score: score, p_accuracy: accPct })
+        });
+      }).catch(function (e) {
+        if (!retried && (e.status === 401 || e.status === 403)) {
+          try { localStorage.removeItem(LS_SESSION); } catch (x) {}
+          return attempt(true);
+        }
+        throw e;
       });
-    });
+    }
+    return attempt(false);
   }
 
   function fetchBoard(songId) {
@@ -241,9 +250,11 @@
       if (run === r) { submitBtn.textContent = 'SUBMITTED ✓'; submitBtn.disabled = true; }
       closeName();
       openBoard(r.song, updated ? '' : 'Your higher score from this device is already on the board.');
-    }).catch(function () {
+    }).catch(function (e) {
       busy = false; nGo.disabled = false; nGo.textContent = 'SUBMIT';
-      nErr.textContent = "Couldn't send. Check your connection and try again.";
+      nErr.textContent = (e && e.status)
+        ? "Couldn't send (" + e.status + "): " + String(e.message).slice(0, 60)
+        : "Couldn't send. Check your connection and try again.";
     });
   }
   nGo.addEventListener('click', doSubmit);
@@ -325,4 +336,4 @@
       });
     }
   };
-})();
+})();

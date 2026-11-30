@@ -428,7 +428,8 @@
     const ov = document.createElement('div');
     ov.className = 'cmb t' + T;
     ov.style.setProperty('--ca', cols[0]);
-    ov.innerHTML = '<div class="cmb-rays"></div><div class="cmb-core"></div>' + (T >= 3 ? '<div class="cmb-pillar"></div>' : '') +
+    const phone = matchMedia('(pointer: coarse)').matches;
+    ov.innerHTML = (phone ? '' : '<div class="cmb-rays"></div>') + '<div class="cmb-core"></div>' + (!phone && T >= 3 ? '<div class="cmb-pillar"></div>' : '') +
       '<div class="cmb-row"></div><div class="cmb-title"></div><div class="cmb-flash"></div><div class="cmb-fx"></div>';
     document.body.appendChild(ov);
     const q = (sel) => ov.querySelector(sel);
@@ -439,7 +440,9 @@
     for (let i = 0; i < n; i++) {
       const w = document.createElement('div');
       w.className = 'cmb-c';
-      w.appendChild(makeCard(m, TIERS[ti], true, false, true));
+      const cc = makeCard(m, TIERS[ti], true, false, true);
+      cc.classList.add('flat');
+      w.appendChild(cc);
       row.appendChild(w);
       wraps.push(w);
     }
@@ -468,7 +471,7 @@
       { transform: 'translate(-50%,-50%) scale(.3)', opacity: .15 },
       { transform: `translate(-50%,-50%) scale(${1 + T * .12})`, opacity: 1 },
     ], { duration: gather, easing: 'ease-in', fill: 'forwards' });
-    rays.animate([{ opacity: 0 }, { opacity: .7 }], { duration: gather, easing: 'ease-in', fill: 'forwards' });
+    if (rays) rays.animate([{ opacity: 0 }, { opacity: .7 }], { duration: gather, easing: 'ease-in', fill: 'forwards' });
     for (let i = 0; i < 4 + T * 2; i++) {
       const el = document.createElement('i');
       const ang = Math.random() * Math.PI * 2, d = cw * (1.1 + Math.random() * 1.2), s2 = 4 + Math.random() * 4;
@@ -494,7 +497,7 @@
         { transform: 'translate(-50%,-50%) scale(1.2)', opacity: 1 },
         { transform: `translate(-50%,-50%) scale(${2.4 + T * .4})`, opacity: 0 },
       ], { duration: 520, easing: 'ease-out', fill: 'forwards' });
-      rays.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
+      if (rays) rays.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
       if (pillar) pillar.animate([{ opacity: .9, transform: 'scaleX(.6)' }, { opacity: 0, transform: 'scaleX(.1)' }],
         { duration: 600, easing: 'ease-out', fill: 'forwards' });
 

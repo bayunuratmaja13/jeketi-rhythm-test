@@ -411,3 +411,9 @@ body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.
 .sh-ribbon.sale { background: #ffcf2e; color: #5a2a00; border-color: #fff; }
 .sh-was { opacity: .65; text-decoration: line-through; text-decoration-thickness: 2px; font-size: .85em; margin-right: 2px; }
 .sh-odds-box s { opacity: .6; }
+
+/* combine overlay: flat, filter-free cards (iOS memory) */
+.cmb .tcard.flat { perspective: none; }
+.cmb .tcard.flat .tc-tilt, .cmb .tcard.flat .tc-inner { transform: none; transform-style: flat; transition: none; }
+.cmb .tcard.flat .tc-face { backface-visibility: visible; -webkit-backface-visibility: visible; }
+.cmb .tcard.flat .tc-glow, .cmb .tcard.flat .tc-heart { display: none; }
