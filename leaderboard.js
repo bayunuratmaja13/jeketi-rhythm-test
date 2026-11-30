@@ -1,14 +1,14 @@
 (function () {
   'use strict';
 
-  var SUPABASE_URL = 'proxy';
-  var SUPABASE_KEY = 'proxy';
+  var SUPABASE_URL = 'https://gpbffmigrfacgwdjcqhj.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_sAuwhgZR34XPG--2Pk6uvw_A6kpAmVR';
 
   var NAME_RE = /^[A-Za-z0-9]{1,10}$/;
   var LS_NAME = 'jeketi.lb.name';
   var LS_SESSION = 'jeketi.lb.session';
   var LS_MINE = 'jeketi.lb.mine.';
-  var API = '/api/lb';
+  var API = SUPABASE_URL.replace(/\/+$/, '');
   var configured = SUPABASE_URL.indexOf('YOUR') === -1 && SUPABASE_KEY.indexOf('YOUR') === -1;
 
   var HEAD = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
