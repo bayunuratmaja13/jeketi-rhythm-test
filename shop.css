@@ -118,6 +118,16 @@
 #squad-bar.show { display: grid; grid-template-columns: var(--sq-bw) minmax(0, 1fr); column-gap: var(--sq-colgap); align-items: center; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
 @keyframes sq-up { from { transform: translateY(100%); } }
 @media (orientation: portrait) { #squad-bar { --sq-cols: 6; --sq-rows: 2; --sq-maxh: 34dvh; } }
+/* more than 12 cards (Bagai Cinta Pertama: 18): same card size and bar height as always,
+   one single row, cards overlap just enough to fit the width */
+#squad-bar.sq-big .sq-grid {
+  flex-wrap: nowrap; gap: 0; align-items: center; translate: none;
+  min-height: calc(var(--sq-rows) * var(--sq-cw) * 4 / 3 + (var(--sq-rows) - 1) * var(--sq-gap));
+}
+#squad-bar.sq-big .sq-cell { flex: none; }
+#squad-bar.sq-big .sq-cell + .sq-cell {
+  margin-left: min(var(--sq-gap), calc((var(--sq-main-w) - var(--sq-n) * var(--sq-cw)) / (var(--sq-n) - 1)));
+}
 .sq-main { min-width: 0; }
 .sq-best {
   align-self: stretch; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px;
@@ -348,6 +358,8 @@ body.squad-on #menu-screen { box-sizing: border-box; padding-bottom: var(--sq-h,
 
 body.center-picking #squad-bar { z-index: 2650; pointer-events: auto; }
 body.center-picking .sq-cell:not(.empty) { cursor: pointer; }
+/* while picking, the cards go over the caption / team tag text */
+body.center-picking .sq-grid { position: relative; z-index: 10; }
 .sq-cell { transition: transform .15s ease-out; }
 body.center-picking:not(.cp-has-sel) .sq-cell:not(.empty) { animation: cpk-hint 1.1s ease-in-out infinite; }
 @keyframes cpk-hint { 50% { transform: translateY(-4px); } }
@@ -406,6 +418,16 @@ body.low-fx .cc-bob, body.low-fx .cc-aura, body.low-fx .cc-spark { animation: no
 }
 body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
 @media (prefers-reduced-motion: reduce) { body.squad-on #squad-girl { animation: none; } }
+
+/* Trainee guest cards (T): SS-card shine + sparkles (from .t-ss), but pink glow/metal, silver letter, pink border */
+.tcard.trainee {
+  --rim: #ff7ab8; --lg: rgba(255, 150, 205, .95); --inner: rgba(255, 140, 200, .75); --gc: rgba(255, 130, 195, 1);
+  --metal: linear-gradient(135deg, #a8326f, #ff7ab8 16%, #ffe3f1 30%, #ff8cc4 46%, #ffd0e8 60%, #ff5fa8 76%, #a8326f);
+  --ol: #2a1233;
+  --ltr: linear-gradient(180deg, #ffffff 0%, #eef1f7 45%, #cfd6e3 75%, #a9b3c6 100%);
+}
+.tcard.trainee .tc-face { box-shadow: 0 .45em .9em rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .55), inset 0 0 0 .28em #ff7ab8; }
+.tcard.trainee .sp { text-shadow: 0 0 .4em #ffb3da, 0 0 .9em #ff7ab8; }
 
 /* 50% off sale */
 .sh-ribbon.sale { background: #ffcf2e; color: #5a2a00; border-color: #fff; }

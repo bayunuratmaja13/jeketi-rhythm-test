@@ -5483,6 +5483,15 @@ optionEl.innerHTML = `
       </div>
       <div class="opt-hint opt-keys-hint"><span id="opt-keys-msg">PC only. Click a lane, then press the key you want.</span><button type="button" class="opt-toggle opt-keys-reset" id="opt-keys-reset">RESET</button></div>
     </div>
+    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Move your progress to another device. Your cards, points and best scores.</div>
+    <div class="opt-row" style="flex-wrap:wrap;gap:6px;justify-content:center">
+      <button type="button" class="opt-toggle" id="opt-save-export">EXPORT FILE</button>
+      <button type="button" class="opt-toggle" id="opt-save-copy">COPY CODE</button>
+      <button type="button" class="opt-toggle" id="opt-save-import">IMPORT FILE</button>
+      <button type="button" class="opt-toggle" id="opt-save-paste">PASTE CODE</button>
+      <input type="file" id="opt-save-file" accept=".json,application/json,text/plain" style="display:none">
+    </div>
+    <div class="opt-hint" id="opt-save-msg" aria-live="polite"></div>
     <button type="button" class="gif-btn opt-done"><span class="back-pill option-pill">DONE</span></button>
   </div>`;
 document.body.appendChild(optionEl);
@@ -5569,6 +5578,120 @@ function closeOptions() { cancelRebind(); optionEl.classList.remove('show'); sto
 document.getElementById('option-btn').addEventListener('click', openOptions);
 optionEl.querySelector('.opt-done').addEventListener('click', closeOptions);
 optionEl.addEventListener('click', (e) => { if (e.target === optionEl) closeOptions(); });
+
+// ---- Save transfer: export / import progress between devices ----
+// Covers every localStorage key starting with 'jeketi.' (cards, shop, points, daily, best scores...),
+// except per-device settings listed in SAVE_SKIP.
+const SAVE_PREFIX = 'jeketi.';
+const SAVE_SKIP = ['jeketi.options', 'jeketi.q'];
+const SAVE_VER = 1;
+const saveMsgEl = optionEl.querySelector('#opt-save-msg');
+const saveFileEl = optionEl.querySelector('#opt-save-file');
+function saveMsg(t) { saveMsgEl.textContent = t; }
+function saveHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16);
+}
+function saveKeys() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(SAVE_PREFIX) === 0 && SAVE_SKIP.indexOf(k) < 0) out.push(k);
+    }
+  } catch (e) {  }
+  return out.sort();
+}
+function buildSave() {
+  const data = {};
+  saveKeys().forEach((k) => { const v = localStorage.getItem(k); if (v != null) data[k] = v; });
+  return JSON.stringify({ game: 'jeketi', v: SAVE_VER, at: new Date().toISOString(), check: saveHash(JSON.stringify(data)), data });
+}
+function parseSave(text) {
+  let o;
+  try { o = JSON.parse(String(text).trim()); } catch (e) { return { err: 'That is not a valid save.' }; }
+  if (!o || o.game !== 'jeketi' || !o.data || typeof o.data !== 'object') return { err: 'That is not a save from this game.' };
+  if (o.v > SAVE_VER) return { err: 'This save is from a newer version of the game.' };
+  if (o.check !== saveHash(JSON.stringify(o.data))) return { err: 'The save is incomplete or damaged.' };
+  const data = {};
+  Object.keys(o.data).forEach((k) => {
+    const v = o.data[k];
+    if (k.indexOf(SAVE_PREFIX) !== 0 || SAVE_SKIP.indexOf(k) >= 0 || typeof v !== 'string') return;
+    try { JSON.parse(v); } catch (e) { return; }
+    data[k] = v;
+  });
+  if (!Object.keys(data).length) return { err: 'The save has no progress in it.' };
+  return { data, at: o.at };
+}
+function applySave(p) {
+  const when = p.at && !isNaN(new Date(p.at)) ? new Date(p.at).toLocaleString() : 'an unknown date';
+  if (!confirm('Import the save from ' + when + '?\n\nThis REPLACES the cards, points and best scores on this device. Export first if you want to keep them.')) { saveMsg('Import cancelled.'); return; }
+  const before = {};
+  saveKeys().forEach((k) => { before[k] = localStorage.getItem(k); });
+  try {
+    saveKeys().forEach((k) => localStorage.removeItem(k));
+    Object.keys(p.data).forEach((k) => localStorage.setItem(k, p.data[k]));
+  } catch (e) {
+    try {
+      saveKeys().forEach((k) => localStorage.removeItem(k));
+      Object.keys(before).forEach((k) => localStorage.setItem(k, before[k]));
+    } catch (e2) {  }
+    saveMsg('Import failed (storage full or blocked). Nothing was changed.');
+    return;
+  }
+  saveMsg('Imported! Reloading...');
+  setTimeout(() => location.reload(), 600);
+}
+function importText(text) {
+  const p = parseSave(text);
+  if (p.err) { saveMsg(p.err); return; }
+  applySave(p);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  return new Promise((res, rej) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {  }
+    ta.remove();
+    ok ? res() : rej(new Error('copy failed'));
+  });
+}
+optionEl.querySelector('#opt-save-export').addEventListener('click', () => {
+  try {
+    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+    const name = 'jeketi-save-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+    const url = URL.createObjectURL(new Blob([buildSave()], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    saveMsg('Saved ' + name + '. Open it on your other device with IMPORT FILE.');
+  } catch (e) { saveMsg('Download failed. Try COPY CODE instead.'); }
+});
+optionEl.querySelector('#opt-save-copy').addEventListener('click', () => {
+  copyText(buildSave()).then(
+    () => saveMsg('Code copied. On your other device, tap PASTE CODE.'),
+    () => saveMsg('Copy failed. Try EXPORT FILE instead.')
+  );
+});
+optionEl.querySelector('#opt-save-import').addEventListener('click', () => { saveFileEl.value = ''; saveFileEl.click(); });
+saveFileEl.addEventListener('change', () => {
+  const f = saveFileEl.files && saveFileEl.files[0];
+  if (!f) return;
+  if (f.size > 4 * 1024 * 1024) { saveMsg('That file is too big to be a save.'); return; }
+  const r = new FileReader();
+  r.onload = () => importText(r.result);
+  r.onerror = () => saveMsg('Could not read that file.');
+  r.readAsText(f);
+});
+optionEl.querySelector('#opt-save-paste').addEventListener('click', () => {
+  const t = prompt('Paste your save code here:');
+  if (t && t.trim()) importText(t);
+});
 
 optMusic.addEventListener('input', () => { OPT.music = optMusic.value / 100; optMusicV.textContent = optMusic.value + '%'; saveOpt(); });
 optSfx.addEventListener('input', () => {

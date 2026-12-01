@@ -42,6 +42,16 @@ window.SONGS = [
     halfEnd: 141200
   },
     {
+    id: 'bagai_cinta_pertama',
+    title: 'Bagai Cinta Pertama',
+    artist: 'JKT48 Trainee',
+    team: null,
+    only: ['ekin', 'jemima', 'intan', 'virgi', 'bella', 'rilly', 'maxine', 'giaa', 'sona', 'mikaela', 'maira', 'carissa', 'fahira', 'ralyne', 'heidi', 'fera', 'rara', 'jazzy'],
+    audio: 'music/bagai_cinta_pertama.ogg',
+    chart: 'charts/bagai_cinta_pertama.js',
+    cover: 'images/bagai_cinta_pertama.webp'
+  },
+    {
     id: 'jurus_rahasia_teleport_revoice',
     title: 'Jurus Rahasia Teleport',
     artist: 'JKT48 REVOICE',
@@ -84,6 +94,16 @@ window.SONGS = [
     chart: 'charts/kamulah_yang_memberi_tahu_aku_revoice.js',
     cover: 'images/kamulah_yang_memberi_tahu_aku_revoice.webp',
     halfEnd: 123000
+  },
+    {
+    id: 'pujangga_revoice',
+    title: 'Ku Tak Pantas jadi Seorang Pujangga Cinta',
+    artist: 'JKT48 REVOICE',
+    team: null,
+    only: ['lulu', 'aralie'],
+    audio: 'music/pujangga_revoice.ogg',
+    chart: 'charts/pujangga_revoice.js',
+    cover: 'images/pujangga_revoice.webp'
   },
   {
     id: 'andai_ku_bukan_idola',
@@ -185,6 +205,15 @@ window.SONGS = [
     chart: 'charts/kusangatsuka.js',
     halfEnd: 104700,
     cover: 'images/bibir_yang_telah_dicuri.webp'
+  },
+    {
+    id: 'ingatan_kosmos',
+    title: 'Ingatan Kosmos',
+    artist: 'JKT48',
+    team: null,
+    audio: 'music/ingatan_kosmos.ogg',
+    chart: 'charts/ingatan_kosmos.js',
+    cover: 'images/ingatan_kosmos.webp'
   },
     {
     id: 'laptime_masa_remaja',

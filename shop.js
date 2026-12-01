@@ -31,13 +31,14 @@
     return set.size ? set : null;
   }
   function slotCount(song) {
+    const cap = Math.max(MAX_LINEUP, songGuests(song).length);
     const fixed = song && Math.floor(Number(song.slots));
-    if (fixed > 0) return Math.min(MAX_LINEUP, fixed);
+    if (fixed > 0) return Math.min(cap, fixed);
     const only = songOnly(song);
     if (!only) return MAX_LINEUP;
     const ids = new Set(only);
     songGuests(song).forEach(g => ids.add(g));
-    return Math.max(1, Math.min(MAX_LINEUP, ids.size));
+    return Math.max(1, Math.min(cap, ids.size));
   }
   const PITY_A = 15;
   const SHOP_ORDER = ['daily', 'standard', 'premium', 'oshi'];
@@ -82,17 +83,23 @@
     djtaz: { id: 'djtaz', name: 'DJ Taz', team: 'Special', color: '#ff6ad5', front: 'images/cards/djtaz.webp', back: 'images/cards/love_back.webp', guest: true },
     mystery: { id: 'mystery', name: '???', label: '???', team: 'Special', color: '#ff6ad5', front: '', back: 'images/cards/love_back.webp', guest: true, secret: true },
   };
+  // Trainee guests (Bagai Cinta Pertama): "T" label, SS-card look (shine, sparkles) and SS-card bonus, pink glow
+  ['ekin', 'jemima', 'intan', 'virgi', 'bella', 'rilly', 'maxine', 'giaa', 'sona', 'mikaela', 'maira', 'carissa', 'fahira', 'ralyne', 'heidi', 'fera', 'rara', 'jazzy'].forEach(id => {
+    GUESTS[id] = { id, name: id.charAt(0).toUpperCase() + id.slice(1), label: 'T', team: 'Special', color: '#ff7ab8', front: 'images/cards/' + id + '.webp', back: 'images/cards/love_back.webp', guest: true, trainee: true, tier: 4, bonus: TIER_BONUS[4], center: CENTER_BONUS[4] };
+  });
   const GUEST_BONUS = 25;
   const SECRET_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9z"/></svg>';
   GUESTS.melody.bonus = 48;
   const guestBonus = (id) => (GUESTS[id] ? (GUESTS[id].bonus != null ? GUESTS[id].bonus : GUEST_BONUS) : 0);
+  const guestCenter = (id) => (GUESTS[id] && GUESTS[id].center != null ? GUESTS[id].center : guestBonus(id));
   const guestLabel = (id) => (GUESTS[id] ? (GUESTS[id].label || GUEST_LABEL) : '');
   const member = (id) => GUESTS[id] || C().memberOf(id);
   const everyone = () => C().MEMBERS.concat(Object.keys(GUESTS).map(k => GUESTS[k]));
-  const bestT = (id) => (GUESTS[id] ? GUEST_TIER : C().best(id));
+  const bestT = (id) => (GUESTS[id] ? (GUESTS[id].tier != null ? GUESTS[id].tier : GUEST_TIER) : C().best(id));
   function mkCard(id, ti) {
     const m = member(id), el = C().makeCard(m, C().TIERS[ti], true);
     if (m.guest) { const b = el.querySelector('.tc-badge'); if (b) { const lb = m.label || GUEST_LABEL; b.textContent = lb; b.dataset.t = lb; } }
+    if (m.trainee) el.classList.add('trainee');
     if (m.secret) {
       el.classList.add('secret');
       el.querySelectorAll('.sp').forEach(x => x.remove());
@@ -190,7 +197,7 @@
     const teamEq = (slots < MAX_LINEUP && teamN >= 2) ? teamN * f : (slots < MAX_LINEUP ? 0 : teamN);
     const teamPct = teamEq >= 5 ? TEAM_BONUS[5] : (TEAM_BONUS[Math.floor(teamEq)] || 0);
     const r = (v) => Math.round(v * 10) / 10;
-    const ctr = (centerId && ids.indexOf(centerId) >= 0 && bestT(centerId) >= 0) ? (GUESTS[centerId] ? guestBonus(centerId) : (CENTER_BONUS[bestT(centerId)] || 0)) : 0;
+    const ctr = (centerId && ids.indexOf(centerId) >= 0 && bestT(centerId) >= 0) ? (GUESTS[centerId] ? guestCenter(centerId) : (CENTER_BONUS[bestT(centerId)] || 0)) : 0;
     cards *= f; oshiExtra *= f; match *= f;
     const total = cards + oshiExtra + match + teamPct + ctr;
     return { cards: r(cards), oshiExtra: r(oshiExtra), match: r(match), team: { id: teamId, n: teamN, pct: teamPct }, center: r(ctr), total: r(total) };
@@ -626,7 +633,10 @@
     sqBar.style.setProperty('--sq-n', slots);
     const tmName = tm ? tm.toUpperCase() : '';
     const duet = !!(curSong && curSong.duet) && gn.length > 0;
-    const capHTML = 'HIGHEST CARDS EQUIPPED' + (duet ? ' <em>· DUET WITH ' + esc(gn.join(' & ')) + '</em>' : on ? ' <em>· CHOSEN MEMBERS' + (gn.length ? ' WITH ' + esc(gn.join(' & ')) : '') + '</em>' : tm ? ' <em>· TEAM ' + esc(tmName) + ' ONLY</em>' : ' <em>· ALL MEMBERS' + (gn.length ? ' WITH ' + esc(gn.join(' & ')) : '') + '</em>');
+    const gtxt = gn.length > 3 ? gn.length + ' GUESTS' : gn.join(' & ');
+    const allGuests = !!on && gn.length > 0 && gn.length === on.size;
+    const capHTML = 'HIGHEST CARDS EQUIPPED' + (duet ? ' <em>· DUET WITH ' + esc(gtxt) + '</em>' : allGuests ? ' <em>· ' + esc(songGuests(curSong).every(g => GUESTS[g].trainee) ? 'TRAINEE MEMBERS' : gn.length > 3 ? gn.length + ' SPECIAL GUESTS' : 'GUESTS ' + gtxt) + '</em>' : on ? ' <em>· CHOSEN MEMBERS' + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>' : tm ? ' <em>· TEAM ' + esc(tmName) + ' ONLY</em>' : ' <em>· ALL MEMBERS' + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>');
+    sqBar.classList.toggle('sq-big', slots > 12);
     const tagHTML = ids.length ? 'TEAM <b>+' + bo.total + '%</b> <small>' + ids.length + '/' + slots + '</small>' : (on ? 'NO CARDS OF THE CHOSEN MEMBERS YET · OPEN A PACK IN THE SHOP' : tm ? 'NO ' + esc(tmName) + ' CARDS YET · OPEN A PACK IN THE SHOP' : 'NO CARDS YET · OPEN A PACK IN THE SHOP');
     if (capHTML !== sqCapHTML) { sqCapHTML = capHTML; sqCap.innerHTML = capHTML; }
     if (tagHTML !== sqTagHTML) { sqTagHTML = tagHTML; sqTag.innerHTML = tagHTML; }
@@ -723,7 +733,7 @@
       sub.innerHTML = 'Tap one of your equipped cards below.<br>A higher tier card gives a bigger <b>CENTER</b> bonus.';
     } else {
       const ti = bestT(cpick.sel), t = C().TIERS && C().TIERS[ti], isG = !!GUESTS[cpick.sel];
-      const pct = isG ? (GUESTS[cpick.sel].secret ? '???' : guestBonus(cpick.sel)) : centerBonusFor(ti), lab = isG ? guestLabel(cpick.sel) : (t ? t.id : '');
+      const pct = isG ? (GUESTS[cpick.sel].secret ? '???' : guestCenter(cpick.sel)) : centerBonusFor(ti), lab = isG ? guestLabel(cpick.sel) : (t ? t.id : '');
       title.textContent = 'PICK ' + String(member(cpick.sel).name || '').toUpperCase() + ' AS CENTER?';
       sub.innerHTML = '<b>CENTER</b> bonus <b>+' + pct + '%</b>' + (lab ? ' <small>(' + esc(lab) + ' card)</small>' : '');
     }
