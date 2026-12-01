@@ -652,6 +652,14 @@ function updateCardStamps() {
     const song = card._song;
     const cover = card.querySelector('.song-cover');
     if (!song || !cover) return;
+    let tg = cover.querySelector('.song-treasure');
+    const found = !!(window.Treasure && Treasure.isFound(song.id));
+    if (found && !tg) {
+      tg = document.createElement('div');
+      tg.className = 'song-treasure';
+      tg.textContent = '\u2605 ' + Treasure.text(song.id).found;
+      cover.appendChild(tg);
+    } else if (!found && tg) tg.remove();
     const best = loadBest(song.id);
     const g = best && best.score > 0 ? (GRADE_RANK[best.grade] ? best.grade : 'C') : null;
     let st = cover.querySelector('.song-stamp');
@@ -1238,6 +1246,19 @@ const POINT_LOGO_HTML = '<img class="rl-pt-logo" src="' + POINT_LOGO_SRC + '" al
   'onerror="this.outerHTML=\'<span class=&quot;rl-pt-logo rl-pt-coin&quot;>P</span>\'">';
 
 function showResults() {
+  let drop = null;
+  if (treasureGot && window.Treasure && currentSong) {
+    try { drop = Treasure.collect(currentSong); } catch (e) { drop = null; }
+  }
+  treasureGot = false; treasureNote = null;
+  if (!drop) { showResultsNow(); return; }
+  mode = 'idle';
+  pauseBtn.classList.remove('show');
+  releaseAllInputs();
+  Treasure.play(drop, showResultsNow);
+}
+
+function showResultsNow() {
   exitHighScoreView();
   mode = 'idle';
   pauseBtn.classList.remove('show');
@@ -2303,6 +2324,48 @@ function holdPath(c, cxT, bwT, yT, cxH, bwH, yH) {
   c.closePath();
 }
 
+let TZ_SPR = null;
+function treasureSprite(spr) {
+  const F = FIELD, k = F.dpr;
+  if (TZ_SPR && TZ_SPR.w === spr.w && TZ_SPR.h === spr.h && TZ_SPR.k === k) return TZ_SPR;
+  const cv = (TZ_SPR && TZ_SPR.cv) || document.createElement('canvas');
+  cv.width = Math.ceil(spr.w * k); cv.height = Math.ceil(spr.h * k);
+  const g = cv.getContext('2d');
+  g.setTransform(k, 0, 0, k, 0, 0);
+  const W = spr.w, H = spr.h, pad = Math.ceil(F.lw * 0.14), bw = F.noteW, bh = F.noteH;
+  g.shadowColor = 'rgba(255,214,70,1)'; g.shadowBlur = pad * 1.5;
+  g.lineWidth = Math.max(3, bh * 0.1); g.strokeStyle = '#ffe27a';
+  rr(g, pad, pad, bw, bh, bh * 0.42); g.stroke(); g.stroke();
+  g.shadowBlur = 0;
+  const cw = Math.min(bw * 0.34, bh * 0.95), ch = cw * 0.72, x0 = W / 2 - cw / 2, y0 = H / 2 - ch / 2;
+  g.lineWidth = 1.5; g.strokeStyle = '#3a1c08';
+  g.fillStyle = '#7a3d14'; rr(g, x0, y0 + ch * 0.38, cw, ch * 0.62, cw * 0.08); g.fill(); g.stroke();
+  g.fillStyle = '#b4652a'; rr(g, x0, y0, cw, ch * 0.46, cw * 0.2); g.fill(); g.stroke();
+  g.fillStyle = '#ffd23f';
+  g.fillRect(W / 2 - cw * 0.07, y0, cw * 0.14, ch);
+  g.fillRect(x0, y0 + ch * 0.38, cw, ch * 0.07);
+  g.fillStyle = '#3a1c08'; g.fillRect(W / 2 - cw * 0.035, y0 + ch * 0.46, cw * 0.07, ch * 0.14);
+  TZ_SPR = { cv, w: spr.w, h: spr.h, k };
+  return TZ_SPR;
+}
+function drawTreasureMark(c, spr, x, y, s, na, wall) {
+  const t = treasureSprite(spr);
+  const pulse = 0.5 + 0.5 * Math.sin(wall / 160);
+  const hr = Math.max(spr.w, spr.h) * s * (0.95 + 0.15 * pulse);
+  const hg = c.createRadialGradient(x, y, 0, x, y, hr);
+  hg.addColorStop(0, 'rgba(255,230,110,0.75)');
+  hg.addColorStop(0.45, 'rgba(255,205,50,0.38)');
+  hg.addColorStop(1, 'rgba(255,200,40,0)');
+  c.globalCompositeOperation = 'lighter';
+  c.globalAlpha = na * (0.65 + 0.35 * pulse);
+  c.fillStyle = hg;
+  c.fillRect(x - hr, y - hr, hr * 2, hr * 2);
+  c.globalCompositeOperation = 'source-over';
+  c.globalAlpha = na * (0.85 + 0.15 * pulse);
+  c.drawImage(t.cv, x - spr.w * s / 2, y - spr.h * s / 2, spr.w * s, spr.h * s);
+  c.globalAlpha = na;
+}
+
 function drawField(now, dt) {
   const F = FIELD;
   if (!F.W) return;
@@ -2398,6 +2461,7 @@ function drawField(now, dt) {
         if (y - 40 > F.H) continue;
         const w = spr.w * s, h = spr.h * s;
         c.drawImage(spr.cv, laneX(n.lane, s) - w / 2, y - h / 2, w, h);
+        if (n.treasure) drawTreasureMark(c, spr, laneX(n.lane, s), y, s, na, wall);
       }
     }
     c.globalAlpha = 1;
@@ -4546,6 +4610,10 @@ function judgeTap(n, signedDiff) {
 
   stats[name]++;
   judgedCount++;
+  if (n.treasure && !treasureGot) {
+    treasureGot = true;
+    if (window.Treasure) Treasure.secured();
+  }
   if (name === 'PERFECT') healFromPerfect();
   const burst = perfectStreakStep(name);
 
@@ -4832,6 +4900,17 @@ function warmDecoder(token) {
 
 let halfMode = false, halfEnd = 0;
 
+let treasureNote = null, treasureGot = false;
+function setupTreasure() {
+  treasureNote = null; treasureGot = false;
+  if (halfEnd > 0 || !window.Treasure || !Treasure.roll(currentSong)) return;
+  const taps = queue.filter(n => !(n.dur > 0));
+  const lo = Math.floor(taps.length * 0.15), hi = Math.floor(taps.length * 0.85);
+  if (hi <= lo) return;
+  treasureNote = taps[lo + Math.floor(Math.random() * (hi - lo))];
+  treasureNote.treasure = true;
+}
+
 function startPlayback() {
   hideResults();
   hideGameOverScreen();
@@ -4856,6 +4935,7 @@ function startPlayback() {
   buildQueue(currentChart);
   { const total = perfectRunTotal(); scoreNorm = total > 0 ? BASE_MAX_SCORE / total : 1; }
   if (runChart !== currentChart) buildQueue(runChart);
+  setupTreasure();
   setComboHidden();
   document.body.dataset.tier = 0;
   petals.clear();
@@ -4900,6 +4980,7 @@ function startPlayback() {
     mode = 'playing';
     lastFrameT = 0;
     lastPlayNow = null;
+    if (treasureNote && window.Treasure) Treasure.hunt();
     startUpdateLoop();
   };
 
