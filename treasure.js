@@ -11,7 +11,7 @@
     refrain_penuh_harapan_revoice: { oneOf: [['greesel', 'A'], ['eli', 'A'], ['lyn', 'A'], ['lulu', 'A']] },
     seesaw_game_penuh_air_mata_revoice: { oneOf: [['lulu', 'A'], ['oniel', 'A'], ['freya', 'A'], ['eli', 'A']] },
     kamulah_yang_memberi_tahu_aku: { oneOf: [['cynthia', 'A'], ['lyn', 'A'], ['freya', 'A'], ['nachia', 'A']] },
-    pujangga_revoice: { oneOf: [['lulu', 'S'], ['aralie', 'S']] },
+    pujangga_revoice: { oneOf: [['lulu', 'S'], ['lulu', 'S'], ['lulu', 'S'], ['lulu', 'S'], ['aralie', 'S']] },
     andai_ku_bukan_idola: { cards: [['fiony', 'A']] },
     beginners_gamble: { equipped: 'A' },
     raja_hati: { equipped: 'A' },
