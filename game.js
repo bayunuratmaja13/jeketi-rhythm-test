@@ -5474,7 +5474,7 @@ optionEl.innerHTML = `
       </div>
       <div class="opt-hint opt-keys-hint"><span id="opt-keys-msg">PC only. Click a lane, then press the key you want.</span><button type="button" class="opt-toggle opt-keys-reset" id="opt-keys-reset">RESET</button></div>
     </div>
-    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Move your progress to another device. Your cards and best scores. Points, Daily rewards and the Daily Pack timer stay on this device.</div>
+    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Save and load your progress to another device (cards and best scores only).</div>
     <div class="opt-row" style="flex-wrap:wrap;gap:6px;justify-content:center">
       <button type="button" class="opt-toggle" id="opt-save-export">EXPORT PROGRESS</button>
       <button type="button" class="opt-toggle" id="opt-save-import">IMPORT PROGRESS</button>
