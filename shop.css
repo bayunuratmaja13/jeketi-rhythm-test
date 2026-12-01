@@ -118,8 +118,6 @@
 #squad-bar.show { display: grid; grid-template-columns: var(--sq-bw) minmax(0, 1fr); column-gap: var(--sq-colgap); align-items: center; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
 @keyframes sq-up { from { transform: translateY(100%); } }
 @media (orientation: portrait) { #squad-bar { --sq-cols: 6; --sq-rows: 2; --sq-maxh: 34dvh; } }
-/* more than 12 cards (Bagai Cinta Pertama: 18): same card size and bar height as always,
-   one single row, cards overlap just enough to fit the width */
 #squad-bar.sq-big .sq-grid {
   flex-wrap: nowrap; gap: 0; align-items: center; translate: none;
   min-height: calc(var(--sq-rows) * var(--sq-cw) * 4 / 3 + (var(--sq-rows) - 1) * var(--sq-gap));
@@ -358,7 +356,6 @@ body.squad-on #menu-screen { box-sizing: border-box; padding-bottom: var(--sq-h,
 
 body.center-picking #squad-bar { z-index: 2650; pointer-events: auto; }
 body.center-picking .sq-cell:not(.empty) { cursor: pointer; }
-/* while picking, the cards go over the caption / team tag text */
 body.center-picking .sq-grid { position: relative; z-index: 10; }
 .sq-cell { transition: transform .15s ease-out; }
 body.center-picking:not(.cp-has-sel) .sq-cell:not(.empty) { animation: cpk-hint 1.1s ease-in-out infinite; }
@@ -403,11 +400,6 @@ body.low-fx .cc-bob, body.low-fx .cc-aura, body.low-fx .cc-spark { animation: no
 .tcard.secret .tc-front .tc-lock { display: flex; background: rgba(8, 4, 14, .35); color: #c9c9cf; }
 .tcard.secret .tc-lock svg { filter: none; }
 
-/* Character peeking out from behind the equipped-cards bar.
-   --sg-left : how far from the left edge she stands
-   --sg-peek : how much of her shows above the bar
-   The bar (z-index 40) covers the rest of her, so draw her cut off at the bottom.
-   She is drawn in front of the song cards (z-index 39), just below the bar. */
 #squad-girl {
   --sg-left: 21.4vw;
   --sg-peek: clamp(70px, 25vh, 300px);
@@ -419,7 +411,6 @@ body.low-fx .cc-bob, body.low-fx .cc-aura, body.low-fx .cc-spark { animation: no
 body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.2, 1.2, .4, 1); }
 @media (prefers-reduced-motion: reduce) { body.squad-on #squad-girl { animation: none; } }
 
-/* Trainee guest cards (T): SS-card shine + sparkles (from .t-ss), but pink glow/metal, silver letter, pink border */
 .tcard.trainee {
   --rim: #ff7ab8; --lg: rgba(255, 150, 205, .95); --inner: rgba(255, 140, 200, .75); --gc: rgba(255, 130, 195, 1);
   --metal: linear-gradient(135deg, #a8326f, #ff7ab8 16%, #ffe3f1 30%, #ff8cc4 46%, #ffd0e8 60%, #ff5fa8 76%, #a8326f);
@@ -429,12 +420,10 @@ body.squad-on #squad-girl { display: block; animation: sq-up .35s cubic-bezier(.
 .tcard.trainee .tc-face { box-shadow: 0 .45em .9em rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .55), inset 0 0 0 .28em #ff7ab8; }
 .tcard.trainee .sp { text-shadow: 0 0 .4em #ffb3da, 0 0 .9em #ff7ab8; }
 
-/* 50% off sale */
 .sh-ribbon.sale { background: #ffcf2e; color: #5a2a00; border-color: #fff; }
 .sh-was { opacity: .65; text-decoration: line-through; text-decoration-thickness: 2px; font-size: .85em; margin-right: 2px; }
 .sh-odds-box s { opacity: .6; }
 
-/* combine overlay: flat, filter-free cards (iOS memory) */
 .cmb .tcard.flat { perspective: none; }
 .cmb .tcard.flat .tc-tilt, .cmb .tcard.flat .tc-inner { transform: none; transform-style: flat; transition: none; }
 .cmb .tcard.flat .tc-face { backface-visibility: visible; -webkit-backface-visibility: visible; }

@@ -42,7 +42,7 @@
   }
   const PITY_A = 15;
   const SHOP_ORDER = ['daily', 'standard', 'premium', 'oshi'];
-  const SALE = 0.52; // 48% off every pack. Set to 1 to end the sale.
+  const SALE = 0.52;
   const basePrice = (kind) => Packs.PACKS[kind].price;
   const priceOf = (kind) => { const p = basePrice(kind); return p > 0 ? Math.max(1, Math.round(p * SALE)) : 0; };
   const onSale = (kind) => SALE < 1 && basePrice(kind) > 0;
@@ -83,7 +83,6 @@
     djtaz: { id: 'djtaz', name: 'DJ Taz', team: 'Special', color: '#ff6ad5', front: 'images/cards/djtaz.webp', back: 'images/cards/love_back.webp', guest: true },
     mystery: { id: 'mystery', name: '???', label: '???', team: 'Special', color: '#ff6ad5', front: '', back: 'images/cards/love_back.webp', guest: true, secret: true },
   };
-  // Trainee guests (Bagai Cinta Pertama): "T" label, SS-card look (shine, sparkles) and SS-card bonus, pink glow
   ['ekin', 'jemima', 'intan', 'virgi', 'bella', 'rilly', 'maxine', 'giaa', 'sona', 'mikaela', 'maira', 'carissa', 'fahira', 'ralyne', 'heidi', 'fera', 'rara', 'jazzy'].forEach(id => {
     GUESTS[id] = { id, name: id.charAt(0).toUpperCase() + id.slice(1), label: 'T', team: 'Special', color: '#ff7ab8', front: 'images/cards/' + id + '.webp', back: 'images/cards/love_back.webp', guest: true, trainee: true, tier: 4, bonus: TIER_BONUS[4], center: CENTER_BONUS[4] };
   });
@@ -333,7 +332,6 @@
     if (kind === 'daily') { verifyThen(kind); return; }
     openPack(kind);
   }
-  // the Daily Pack only opens after a fresh check with the server clock
   let verifying = false;
   function verifyThen(kind) {
     if (verifying) return;
@@ -554,11 +552,8 @@
   sqBar.id = 'squad-bar';
   sqBar.innerHTML = '<div class="sq-best"></div><div class="sq-main"><div class="sq-cap"></div><div class="sq-grid"></div></div><div class="sq-tag"></div>';
   document.body.appendChild(sqBar);
-  // Character peeking out from behind the equipped-cards bar (image: images/nata.png).
-  // Sits behind the bar (z-index 40) but in front of the song cards (menu-screen); shown only while the bar is shown.
-  // Everything is set here, so shop.css is not needed for it.
-  const SG_LEFT = '25vw';                     // how far from the left edge she stands
-  const SG_PEEK = 'clamp(70px, 25vh, 300px)'; // how much of her shows above the bar
+  const SG_LEFT = '25vw';
+  const SG_PEEK = 'clamp(70px, 25vh, 300px)';
   let sqGirlBad = false;
   const sqGirl = document.createElement('img');
   sqGirl.id = 'squad-girl';
@@ -678,7 +673,6 @@
     if (on) { renderSquad(); warmSquad(); }
     else {
       measureSquad();
-      // In a song: drop the cached (decoded) equipped-card elements to free memory.
       const g = $('game');
       if (g && g.style.display !== 'none') { sqCache.clear(); sqSig = ''; sqGrid.replaceChildren(); }
     }
@@ -811,7 +805,7 @@
     const t = bestT(id);
     w = h('div', 'cc-card ct-' + t);
     const bob = h('div', 'cc-bob');
-    bob.innerHTML = '<i class="cc-aura"></i>';
+    if (!cheer.lite) bob.innerHTML = '<i class="cc-aura"></i>';
     const pl = h('div', 'cc-pulse');
     const cardEl = mkCard(id, t);
     cardEl.classList.add('flat');
@@ -819,7 +813,7 @@
     pl.appendChild(cardEl);
     bob.appendChild(pl);
     if (cheer.center === id) bob.appendChild(h('b', 'cc-center', '★ CENTER'));
-    bob.insertAdjacentHTML('beforeend', '<i class="cc-spark s1">✦</i><i class="cc-spark s2">✦</i><i class="cc-spark s3">✦</i>');
+    if (!cheer.lite) bob.insertAdjacentHTML('beforeend', '<i class="cc-spark s1">✦</i><i class="cc-spark s2">✦</i><i class="cc-spark s3">✦</i>');
     w.appendChild(bob);
     cheer.els.set(id, w);
     return w;
@@ -852,7 +846,13 @@
       if (want.has(id)) return;
       setPos(w, 'fl');
       clearTimeout(w._rm);
-      w._rm = setTimeout(() => { if (w.parentNode && w.classList.contains('pos-fl')) w.remove(); }, 650);
+      const c = cheer;
+      w._rm = setTimeout(() => {
+        if (w.parentNode && w.classList.contains('pos-fl')) {
+          w.remove();
+          if (c && c.lite && c === cheer && c.els.get(id) === w) c.els.delete(id);
+        }
+      }, 650);
     });
   }
   function cheerLoop() {
@@ -861,9 +861,29 @@
     if (cheer.ids.length > 1 && !cheerPaused && !document.hidden) {
       cheer.i = (cheer.i + 1) % cheer.ids.length;
       layoutCheer();
-      pulseEl(cheerCard(cheer.ids[cheer.i]), 1.14);
+      pulseEl(cheerCard(cheer.ids[cheer.i]), cheer.lite ? 1.08 : 1.14);
+      if (cheer.lite) warmAhead(cheer, 2);
     }
-    cheer.timer = setTimeout(cheerLoop, 3800 - tier * 450);
+    cheer.timer = setTimeout(cheerLoop, cheer.lite ? Math.max(3000, 3800 - tier * 450) : 3800 - tier * 450);
+  }
+  function warmAhead(c, ahead) {
+    const id = c.ids[(c.i + ahead) % c.ids.length];
+    setTimeout(() => {
+      if (cheer !== c || document.body.classList.contains('carousel-scrolling')) return;
+      try {
+        const w = cheerCard(id);
+        w.querySelectorAll('img').forEach(im => { if (im.decode) im.decode().catch(() => {}); });
+      } catch (e) {  }
+    }, 900);
+  }
+  function liteCheerStyle() {
+    if (document.getElementById('cheer-lite-css')) return;
+    const st = document.createElement('style');
+    st.id = 'cheer-lite-css';
+    st.textContent = '.card-cheer.lite .cc-aura, .card-cheer.lite .cc-spark { display: none !important; }' +
+      '.card-cheer.lite .cc-bob { animation: none !important; }' +
+      '.card-cheer.lite .tcard .tc-glow { display: none !important; }';
+    document.head.appendChild(st);
   }
   function cheerWarm(c) {
     let k = 0;
@@ -885,13 +905,15 @@
     hideHud();
     cheerPaused = false;
     if (!r || !r.cards.length || !window.Cards) return;
-    hud = h('div', 'card-cheer' + (cheerPaused ? ' paused' : ''));
+    const lite = r.cards.length > 12;
+    hud = h('div', 'card-cheer' + (lite ? ' lite' : '') + (cheerPaused ? ' paused' : ''));
     hud.innerHTML = '<b class="cc-bonus">+' + r.bonus + '%</b>';
-    cheer = { ids: r.cards.map(c => c.id), center: r.center || null, i: 0, els: new Map(), timer: 0 };
+    cheer = { ids: r.cards.map(c => c.id), center: r.center || null, i: 0, els: new Map(), timer: 0, lite };
+    if (lite) liteCheerStyle();
     document.body.appendChild(hud);
     layoutCheer(true);
     cheer.timer = setTimeout(cheerLoop, 3800);
-    { const mine = cheer; setTimeout(() => cheerWarm(mine), 250); }
+    { const mine = cheer; if (lite) warmAhead(mine, 2); else setTimeout(() => cheerWarm(mine), 250); }
   }
   function hideHud() {
     if (cheer) clearTimeout(cheer.timer);
@@ -949,9 +971,9 @@
   function pulse() {
     if (!hud || !cheer) return;
     const now = performance.now();
-    if (now - lastPulse < 130) return;
+    if (now - lastPulse < (cheer.lite ? 450 : 130)) return;
     lastPulse = now;
-    pulseEl(hud.querySelector('.pos-c'), 1.2);
+    pulseEl(hud.querySelector('.pos-c'), cheer.lite ? 1.1 : 1.2);
   }
 
   function refreshBadges() {

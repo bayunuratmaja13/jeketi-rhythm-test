@@ -20,8 +20,6 @@ const backToMainBtn = document.getElementById('back-to-main-btn');
 const music = document.getElementById('music');
 music.preload = 'auto';
 
-// iPhone/iPad only let the game start a song by itself if the same <audio> element
-// has already been played during a tap. So play a short silent sound on the first tap.
 const SILENT_WAV = (() => {
   const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
   const text = (at, s) => { for (let i = 0; i < s.length; i++) b[at + i] = s.charCodeAt(i); };
@@ -43,7 +41,6 @@ function unlockMusic() {
   if (p && p.then) p.then(() => { musicUnlocked = true; clear(); }, clear);
 }
 ['touchend', 'click', 'keydown'].forEach((type) => document.addEventListener(type, unlockMusic, true));
-// Keep sound on when the iPhone is in silent mode.
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 const scoreEl = document.getElementById('score');
 const comboEl = document.getElementById('combo');
@@ -1016,8 +1013,6 @@ const Store = (() => {
     } catch (e) {  }
   }
   const coverKeep = [];
-  // Decoded cover bitmaps are kept alive on purpose (smooth carousel), but that is a lot of RAM.
-  // Skip on iOS, and let startSong() release them before gameplay.
   function releaseCovers() { coverKeep.length = 0; }
   function warmCovers() {
     if (IS_IOS || coverKeep.length) return;
@@ -1427,8 +1422,6 @@ function triggerGameOver() {
   showGameOverScreen();
 }
 
-// iOS Safari can blank offscreen canvases (note sprites) while the game is paused or backgrounded.
-// Re-creating them re-allocates the pixel buffers, so notes are drawn again.
 function refreshGfx() {
   try {
     if (FIELD.W) { buildSprites(); drawStatic(); }
@@ -1508,7 +1501,6 @@ function endCountdown() {
     lastPlayNow = null;
     resetClock();
     if (useAudio && Math.abs(smoothT - frozenTime) > 300) {
-      // the audio did not come back at the paused position: run the clock from the paused time
       smoothT = frozenTime;
       anchorAudio = frozenTime;
       anchorPerf = smoothPerf = performance.now();
@@ -1530,7 +1522,6 @@ function endCountdown() {
   };
   function onSeeked() { music.removeEventListener('seeked', onSeeked); startPlay(); }
 
-  // safety net: never stay stuck in 'resuming' (play() or the seek can stall on some phones)
   hardTimer = setTimeout(go, 4000);
 
   if (useAudio) {
@@ -5483,12 +5474,10 @@ optionEl.innerHTML = `
       </div>
       <div class="opt-hint opt-keys-hint"><span id="opt-keys-msg">PC only. Click a lane, then press the key you want.</span><button type="button" class="opt-toggle opt-keys-reset" id="opt-keys-reset">RESET</button></div>
     </div>
-    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Move your progress to another device. Your cards, points and best scores.</div>
+    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Move your progress to another device. Your cards and best scores. Points, Daily rewards and the Daily Pack timer stay on this device.</div>
     <div class="opt-row" style="flex-wrap:wrap;gap:6px;justify-content:center">
-      <button type="button" class="opt-toggle" id="opt-save-export">EXPORT FILE</button>
-      <button type="button" class="opt-toggle" id="opt-save-copy">COPY CODE</button>
-      <button type="button" class="opt-toggle" id="opt-save-import">IMPORT FILE</button>
-      <button type="button" class="opt-toggle" id="opt-save-paste">PASTE CODE</button>
+      <button type="button" class="opt-toggle" id="opt-save-export">EXPORT PROGRESS</button>
+      <button type="button" class="opt-toggle" id="opt-save-import">IMPORT PROGRESS</button>
       <input type="file" id="opt-save-file" accept=".json,application/json,text/plain" style="display:none">
     </div>
     <div class="opt-hint" id="opt-save-msg" aria-live="polite"></div>
@@ -5579,11 +5568,12 @@ document.getElementById('option-btn').addEventListener('click', openOptions);
 optionEl.querySelector('.opt-done').addEventListener('click', closeOptions);
 optionEl.addEventListener('click', (e) => { if (e.target === optionEl) closeOptions(); });
 
-// ---- Save transfer: export / import progress between devices ----
-// Covers every localStorage key starting with 'jeketi.' (cards, shop, points, daily, best scores...),
-// except per-device settings listed in SAVE_SKIP.
 const SAVE_PREFIX = 'jeketi.';
-const SAVE_SKIP = ['jeketi.options', 'jeketi.q'];
+const SAVE_SKIP = ['jeketi.options', 'jeketi.q', 'jeketi.points', 'jeketi.daily'];
+const SAVE_SHOP = 'jeketi.shop';
+function shopStrip(v) {
+  try { const o = JSON.parse(v); delete o.cd; delete o.firstDone; return JSON.stringify(o); } catch (e) { return v; }
+}
 const SAVE_VER = 1;
 const saveMsgEl = optionEl.querySelector('#opt-save-msg');
 const saveFileEl = optionEl.querySelector('#opt-save-file');
@@ -5605,7 +5595,7 @@ function saveKeys() {
 }
 function buildSave() {
   const data = {};
-  saveKeys().forEach((k) => { const v = localStorage.getItem(k); if (v != null) data[k] = v; });
+  saveKeys().forEach((k) => { const v = localStorage.getItem(k); if (v != null) data[k] = (k === SAVE_SHOP ? shopStrip(v) : v); });
   return JSON.stringify({ game: 'jeketi', v: SAVE_VER, at: new Date().toISOString(), check: saveHash(JSON.stringify(data)), data });
 }
 function parseSave(text) {
@@ -5625,13 +5615,24 @@ function parseSave(text) {
   return { data, at: o.at };
 }
 function applySave(p) {
+  const devSold = parseInt(localStorage.getItem('jeketi.sold'), 10) || 0;
+  const saveSold = parseInt(p.data['jeketi.sold'], 10) || 0;
+  if (saveSold < devSold) { saveMsg('This save is older than your progress on this device, so it cannot be imported.'); return; }
   const when = p.at && !isNaN(new Date(p.at)) ? new Date(p.at).toLocaleString() : 'an unknown date';
-  if (!confirm('Import the save from ' + when + '?\n\nThis REPLACES the cards, points and best scores on this device. Export first if you want to keep them.')) { saveMsg('Import cancelled.'); return; }
+  if (!confirm('Import the save from ' + when + '?\n\nThis REPLACES the cards and best scores on this device. Your Points, Daily rewards and Daily Pack timer are not changed. Export first if you want to keep them.')) { saveMsg('Import cancelled.'); return; }
   const before = {};
   saveKeys().forEach((k) => { before[k] = localStorage.getItem(k); });
+  const dev = {};
+  try { const o = JSON.parse(localStorage.getItem(SAVE_SHOP)); if (o) { if (o.cd) dev.cd = o.cd; if (o.firstDone) dev.firstDone = o.firstDone; } } catch (e) {  }
   try {
     saveKeys().forEach((k) => localStorage.removeItem(k));
     Object.keys(p.data).forEach((k) => localStorage.setItem(k, p.data[k]));
+    if (dev.cd || dev.firstDone) {
+      let o = {};
+      try { o = JSON.parse(p.data[SAVE_SHOP]) || {}; } catch (e) { o = {}; }
+      o.cd = dev.cd || {}; o.firstDone = dev.firstDone || {};
+      localStorage.setItem(SAVE_SHOP, JSON.stringify(o));
+    }
   } catch (e) {
     try {
       saveKeys().forEach((k) => localStorage.removeItem(k));
@@ -5648,18 +5649,6 @@ function importText(text) {
   if (p.err) { saveMsg(p.err); return; }
   applySave(p);
 }
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-  return new Promise((res, rej) => {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-    document.body.appendChild(ta); ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {  }
-    ta.remove();
-    ok ? res() : rej(new Error('copy failed'));
-  });
-}
 optionEl.querySelector('#opt-save-export').addEventListener('click', () => {
   try {
     const d = new Date(), pad = (n) => String(n).padStart(2, '0');
@@ -5669,14 +5658,8 @@ optionEl.querySelector('#opt-save-export').addEventListener('click', () => {
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    saveMsg('Saved ' + name + '. Open it on your other device with IMPORT FILE.');
-  } catch (e) { saveMsg('Download failed. Try COPY CODE instead.'); }
-});
-optionEl.querySelector('#opt-save-copy').addEventListener('click', () => {
-  copyText(buildSave()).then(
-    () => saveMsg('Code copied. On your other device, tap PASTE CODE.'),
-    () => saveMsg('Copy failed. Try EXPORT FILE instead.')
-  );
+    saveMsg('Saved ' + name + '. Open it on your other device with IMPORT PROGRESS.');
+  } catch (e) { saveMsg('Download failed. Please try again.'); }
 });
 optionEl.querySelector('#opt-save-import').addEventListener('click', () => { saveFileEl.value = ''; saveFileEl.click(); });
 saveFileEl.addEventListener('change', () => {
@@ -5687,10 +5670,6 @@ saveFileEl.addEventListener('change', () => {
   r.onload = () => importText(r.result);
   r.onerror = () => saveMsg('Could not read that file.');
   r.readAsText(f);
-});
-optionEl.querySelector('#opt-save-paste').addEventListener('click', () => {
-  const t = prompt('Paste your save code here:');
-  if (t && t.trim()) importText(t);
 });
 
 optMusic.addEventListener('input', () => { OPT.music = optMusic.value / 100; optMusicV.textContent = optMusic.value + '%'; saveOpt(); });
@@ -5822,7 +5801,6 @@ function update(ts) {
   trackPerformance(dt);
   if (DBG) dbgTick(dt);
   const now = getSongTime();
-  // clock jumped backwards (audio re-seek / restart after pause): rebuild the visible notes
   if (lastPlayNow !== null && now < lastPlayNow - 300) resyncNotes(now);
   lastPlayNow = now;
 

@@ -5,7 +5,7 @@
   const MISSION_REWARD = { easy: 40, med: 80, hard: 120 };
   const ALL_BONUS = 100;
   const FEATURED_MULT = 1.5;
-  const FEATURED_LIMIT = 3; // bonus plays per day
+  const FEATURED_LIMIT = 3;
   const RANK = { C: 1, B: 2, A: 3, S: 4, SS: 5 };
 
   const DAYS = [
@@ -87,7 +87,6 @@
   const isTodaysSong = (id) => { const f = featuredSong(); return !!f && id != null && f.id === id; };
   const bonusUsed = () => (S.fb && S.fb.date === dateKey() ? Number(S.fb.used) || 0 : 0);
   const bonusLeft = () => Math.max(0, FEATURED_LIMIT - bonusUsed());
-  // true only while this song still gives the bonus today
   const isFeatured = (id) => isTodaysSong(id) && bonusLeft() > 0;
 
   function ensureToday() {
@@ -115,7 +114,6 @@
       }
       it.p = Math.min(it.p, d.target);
     });
-    // the game asks isFeatured() before calling onRun(), so count this play now
     if (isFeatured(info.songId)) S.fb = { date: dateKey(), used: bonusUsed() + 1 };
     save(); refreshDot(); if (isOpen()) render();
   }
@@ -180,7 +178,6 @@
   }
   const btn = document.getElementById('daily-btn');
   function refreshDot() { if (btn) btn.classList.toggle('has-new', hasNew()); refreshBadges(); }
-  // keep the badge on the song cards in step with the plays left
   function refreshBadges() {
     document.querySelectorAll('#song-grid .song-card').forEach(card => {
       let badge = card.querySelector('.daily-badge');

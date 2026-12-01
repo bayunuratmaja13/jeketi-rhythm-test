@@ -415,6 +415,7 @@
     if (qty <= 0 || !removeCards(id, ti, qty)) return 0;
     const pts = SELL_VALUE[ti] * qty;
     if (window.Points) Points.add(pts);
+    try { localStorage.setItem('jeketi.sold', String((parseInt(localStorage.getItem('jeketi.sold'), 10) || 0) + qty)); } catch (e) {  }
     window.dispatchEvent(new CustomEvent('cards:change'));
     return pts;
   }
