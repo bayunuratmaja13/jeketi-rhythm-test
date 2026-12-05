@@ -23,7 +23,7 @@ const backToMainBtn = document.getElementById('back-to-main-btn');
     const canOgg = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
     if (canOgg || !Array.isArray(window.SONGS)) return;
     const swap = (u) => (typeof u === 'string' ? u.replace(/\.ogg(\?.*)?$/i, '.m4a$1') : u);
-    const M4A_ONLY = ['ayo_senyumlah']; // testing: only these songs use .m4a. Set to null to use .m4a for every song.
+    const M4A_ONLY = null;
     window.SONGS.forEach((s) => {
       if (!s || (M4A_ONLY && M4A_ONLY.indexOf(s.id) < 0)) return;
       if (s.audio) s.audio = swap(s.audio);
