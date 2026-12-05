@@ -19,6 +19,9 @@ const backToMainBtn = document.getElementById('back-to-main-btn');
 
 const music = document.getElementById('music');
 music.preload = 'auto';
+music.addEventListener('error', () => {
+  if (music.getAttribute('src')) console.warn('music element error, code:', music.error && music.error.code, music.error && music.error.message);
+});
 
 const SILENT_WAV = (() => {
   const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
@@ -1051,6 +1054,11 @@ function freeSongBlob() {
   songBlobUrl = null; songBlobFor = '';
 }
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function audioMimeOf(url) {
+  const ext = String(url || '').split(/[?#]/)[0].split('.').pop().toLowerCase();
+  return ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav',
+            ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', flac: 'audio/flac' })[ext] || '';
+}
 async function loadSongAudio(song) {
   if (!song || !song.audio || !window.fetch || !window.URL || !URL.createObjectURL) return null;
   if (songBlobUrl && songBlobFor === song.audio) return songBlobUrl;
@@ -1060,8 +1068,10 @@ async function loadSongAudio(song) {
   try {
     const r = await fetch(absUrl(song.audio), ctrl ? { signal: ctrl.signal } : undefined);
     if (!r.ok) return null;
-    const blob = await r.blob();
+    let blob = await r.blob();
     if (!blob || !blob.size) return null;
+    const mime = audioMimeOf(song.audio);
+    if (mime && blob.type !== mime) blob = new Blob([blob], { type: mime });
     songBlobUrl = URL.createObjectURL(blob); songBlobFor = song.audio;
     return songBlobUrl;
   } catch (e) { return null; }
@@ -4852,7 +4862,7 @@ function runStartCountdown(token, done) {
 let musicGain = null;
 function canBoostMusic() {
   try {
-    if (location.protocol === 'file:') return false;
+    if (location.protocol === 'file:' || IS_IOS) return false;
     return music.crossOrigin != null || new URL(music.currentSrc || music.src, location.href).origin === location.origin;
   } catch (e) { return false; }
 }
@@ -4989,7 +4999,11 @@ function startPlayback() {
     music.currentTime = 0;
     wallStart = performance.now();
     const p = music.play();
-    if (p && p.then) p.then(() => arm(true), () => arm(false));
+    if (p && p.then) p.then(() => arm(true), (err) => {
+      console.warn('music.play() rejected:', err && err.name, err && err.message, 'mediaError:', music.error && music.error.code);
+      setStatus('Audio failed (' + ((err && err.name) || (music.error && 'code ' + music.error.code) || 'unknown') + ')');
+      arm(false);
+    });
     else arm(true);
   }); });
 
@@ -5474,7 +5488,7 @@ optionEl.innerHTML = `
       </div>
       <div class="opt-hint opt-keys-hint"><span id="opt-keys-msg">PC only. Click a lane, then press the key you want.</span><button type="button" class="opt-toggle opt-keys-reset" id="opt-keys-reset">RESET</button></div>
     </div>
-    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Save and load your progress to another device (cards and best scores only).</div>
+    <div class="opt-hint" style="margin-top:10px"><b>SAVE DATA</b> &mdash; Move your progress to another device. Your cards and best scores. Points, Daily rewards and the Daily Pack timer stay on this device.</div>
     <div class="opt-row" style="flex-wrap:wrap;gap:6px;justify-content:center">
       <button type="button" class="opt-toggle" id="opt-save-export">EXPORT PROGRESS</button>
       <button type="button" class="opt-toggle" id="opt-save-import">IMPORT PROGRESS</button>

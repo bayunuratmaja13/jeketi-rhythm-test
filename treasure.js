@@ -94,7 +94,7 @@
   const DEFAULT_CHANCE = 0.48;
   const CHIME_GAIN = 3;
 
-  const END_DAY = '2026-12-08';
+  const END_DAY = null;
 
   const TZ_KEY = 'jeketi.treasure';
   const BURST_COLORS = {
