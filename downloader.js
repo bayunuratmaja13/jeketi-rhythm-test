@@ -87,7 +87,7 @@
       '<div id="dl-info">Starting…</div>' +
       '<div id="dl-fail"></div>' +
       '<div id="dl-btns"><button class="dl-main" id="dl-retry">Try again</button><button id="dl-skip">Play anyway</button></div>' +
-      '<div id="dl-note">Wi-Fi is recommended</div></div>';
+      '<div id="dl-note">Wi-Fi is recommended, but Mobile Data is sometimes faster.</div></div>';
     document.body.appendChild(el);
     ui = {
       el, fill: el.querySelector('#dl-fill'), info: el.querySelector('#dl-info'), sub: el.querySelector('#dl-sub'),

@@ -1106,7 +1106,7 @@ function audioMimeOf(url) {
 (function newPlayerNotice() {
   const IOS_ONLY = false;
   const KEY = 'jeketi.iosNotice';
-  const MSG = 'maaf kalo beberapa device ios ga ada suaranya, sampai saat ini belum ada fix... tolong main di device lain atau laptop aja ya huhuhu';
+  const MSG = 'maaf kalo beberapa device ios ga ada suara lagunya, sampai saat ini belum ada fix... tolong main di device lain atau laptop aja ya huhuhu';
   if (IOS_ONLY && !IS_IOS) return;
   try { if (localStorage.getItem(KEY)) return; } catch (e) {  }
   let sawStarter = false, timer = 0;
