@@ -33,6 +33,8 @@
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {  } }
   };
   const isAudio = (url) => /\.(mp3|ogg|m4a|aac|wav|opus|flac)$/i.test(new URL(url).pathname);
+  const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac' };
+  const audioType = (url) => AUDIO_TYPES[new URL(url).pathname.split('.').pop().toLowerCase()] || '';
   const keyOf = (url) => { const u = new URL(url); return new Request(u.origin + u.pathname); };
   const baseName = (url) => { try { return decodeURIComponent(new URL(url).pathname.split('/').pop()); } catch (e) { return url; } };
 
@@ -145,7 +147,7 @@
       const cache = await caches.open(audio ? AUDIO_CACHE : PACK_CACHE);
       await cache.put(keyOf(url), new Response(new Blob(chunks), {
         status: 200,
-        headers: { 'Content-Type': res.headers.get('Content-Type') || (audio ? 'audio/mpeg' : 'application/octet-stream') }
+        headers: { 'Content-Type': (audio && audioType(url)) || res.headers.get('Content-Type') || (audio ? 'audio/mpeg' : 'application/octet-stream') }
       }));
       return { ok: true, bytes: got };
     } catch (e) {

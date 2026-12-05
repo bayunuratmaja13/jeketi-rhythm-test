@@ -21,6 +21,8 @@ const isAudio = (u) => /\.(mp3|ogg|m4a|aac|wav|opus|flac)$/i.test(u.pathname);
 const isChart = (u) => /\/charts\/[^/]+\.js$/i.test(u.pathname);
 const isMedia = (u) => /\.(png|jpe?g|gif|webp|avif|svg|ico|otf|ttf|woff2?)$/i.test(u.pathname) || (/\.js$/i.test(u.pathname) && !CODE_JS.test(u.pathname));
 const keyOf = (u) => new Request(u.origin + u.pathname);
+const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac' };
+const typeOfPath = (p) => AUDIO_TYPES[String(p).split(/[?#]/)[0].split('.').pop().toLowerCase()] || '';
 
 self.addEventListener('message', (e) => {
   const d = e.data || {};
@@ -100,7 +102,7 @@ async function rangeFrom(cached, rangeHeader, memoKey) {
   return new Response(blob.slice(start, end + 1), {
     status: 206,
     headers: {
-      'Content-Type': cached.headers.get('Content-Type') || 'audio/mpeg',
+      'Content-Type': typeOfPath(memoKey) || cached.headers.get('Content-Type') || 'audio/mpeg',
       'Content-Length': String(end - start + 1),
       'Content-Range': 'bytes ' + start + '-' + end + '/' + size,
       'Accept-Ranges': 'bytes',
@@ -114,10 +116,26 @@ async function audioResponse(req, u) {
     const cached = await cache.match(keyOf(u));
     if (cached) {
       const range = req.headers.get('range');
-      return range ? await rangeFrom(cached.clone(), range, u.pathname) : cached;
+      if (range) return await rangeFrom(cached.clone(), range, u.pathname);
+      const blob = await cached.clone().blob();
+      return new Response(blob, {
+        status: 200,
+        headers: {
+          'Content-Type': typeOfPath(u.pathname) || cached.headers.get('Content-Type') || 'audio/mpeg',
+          'Content-Length': String(blob.size),
+          'Accept-Ranges': 'bytes',
+        },
+      });
     }
   } catch (err) {  }
-  return fetch(req);
+  const res = await fetch(req);
+  const want = typeOfPath(u.pathname);
+  if (want && (res.status === 200 || res.status === 206) && res.headers.get('Content-Type') !== want) {
+    const headers = new Headers(res.headers);
+    headers.set('Content-Type', want);
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  }
+  return res;
 }
 
 async function mediaResponse(req, u, event) {

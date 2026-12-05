@@ -17,6 +17,21 @@ const songGrid = document.getElementById('song-grid');
 const playBtn = document.getElementById('play-btn');
 const backToMainBtn = document.getElementById('back-to-main-btn');
 
+(function useM4aWhereOggUnsupported() {
+  try {
+    const a = document.createElement('audio');
+    const canOgg = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
+    if (canOgg || !Array.isArray(window.SONGS)) return;
+    const swap = (u) => (typeof u === 'string' ? u.replace(/\.ogg(\?.*)?$/i, '.m4a$1') : u);
+    const M4A_ONLY = ['ayo_senyumlah']; // testing: only these songs use .m4a. Set to null to use .m4a for every song.
+    window.SONGS.forEach((s) => {
+      if (!s || (M4A_ONLY && M4A_ONLY.indexOf(s.id) < 0)) return;
+      if (s.audio) s.audio = swap(s.audio);
+      if (s.previewAudio) s.previewAudio = swap(s.previewAudio);
+    });
+  } catch (e) {  }
+})();
+
 const music = document.getElementById('music');
 music.preload = 'auto';
 music.addEventListener('error', () => {
@@ -1047,7 +1062,7 @@ function proceedSong(song) {
   if (window.Shop && Shop.openLineup(song, go)) return;
   go();
 }
-const AUDIO_LOAD_MAX_MS = 8000;
+const audioLoadMax = () => (IS_IOS ? 60000 : 8000);
 let songBlobUrl = null, songBlobFor = '';
 function freeSongBlob() {
   if (songBlobUrl) { try { URL.revokeObjectURL(songBlobUrl); } catch (e) {  } }
@@ -1059,12 +1074,42 @@ function audioMimeOf(url) {
   return ({ mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav',
             ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', webm: 'audio/webm', flac: 'audio/flac' })[ext] || '';
 }
+(function soundWarning() {
+  const ua = navigator.userAgent || '';
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|WhatsApp|MicroMessenger|Snapchat|Twitter|GSA\//i.test(ua)
+    || (IS_IOS && !navigator.standalone && !/Safari\//.test(ua));
+  const noSW = !('serviceWorker' in navigator) || !window.caches;
+  if (!IS_IOS || location.protocol === 'file:' || /[?&]nosw/.test(location.search) || !(inApp || noSW)) return;
+  let shown = false;
+  const show = () => {
+    if (shown || !document.body) return;
+    shown = true;
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(10,20,14,.92);color:#f3ecd8;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box';
+    el.innerHTML = '<div style="max-width:560px"><div style="font-size:26px;font-weight:800;margin-bottom:10px">Sound may not work here</div>' +
+      '<div style="font-size:18px;line-height:1.4;opacity:.9">This browser can\'t save the songs on your device.<br>For the best experience, open this game in <b>Safari</b> (tap the Share or \u2022\u2022\u2022 button, then "Open in Safari").</div>' +
+      '<div style="margin-top:20px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">' +
+      '<button id="sw-copy" style="font:inherit;font-weight:700;font-size:18px;padding:.6em 1.2em;border-radius:99px;border:0;background:#f3ecd8;color:#1d3a2a">Copy link</button>' +
+      '<button id="sw-ok" style="font:inherit;font-weight:700;font-size:18px;padding:.6em 1.2em;border-radius:99px;border:2px solid #f3ecd8;background:transparent;color:#f3ecd8">Play anyway</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('#sw-ok').onclick = () => el.remove();
+    el.querySelector('#sw-copy').onclick = (e) => {
+      let url = location.href;
+      try { if (window.parent !== window) url = window.parent.location.origin + window.parent.location.pathname.replace(/[^/]*$/, ''); } catch (err) {  }
+      const b = e.currentTarget;
+      const ok = () => { b.textContent = 'Copied! Paste it in Safari'; };
+      try { navigator.clipboard.writeText(url).then(ok, () => { b.textContent = url; }); } catch (err) { b.textContent = url; }
+    };
+  };
+  if (document.body) show(); else addEventListener('DOMContentLoaded', show);
+})();
 async function loadSongAudio(song) {
   if (!song || !song.audio || !window.fetch || !window.URL || !URL.createObjectURL) return null;
   if (songBlobUrl && songBlobFor === song.audio) return songBlobUrl;
   freeSongBlob();
   const ctrl = window.AbortController ? new AbortController() : null;
-  const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, AUDIO_LOAD_MAX_MS);
+  const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, audioLoadMax());
+  const slowTimer = setTimeout(() => { if (currentSong === song && mode !== 'playing') setStatus('Still loading ' + song.title + '… slow connection'); }, 8000);
   try {
     const r = await fetch(absUrl(song.audio), ctrl ? { signal: ctrl.signal } : undefined);
     if (!r.ok) return null;
@@ -1075,7 +1120,7 @@ async function loadSongAudio(song) {
     songBlobUrl = URL.createObjectURL(blob); songBlobFor = song.audio;
     return songBlobUrl;
   } catch (e) { return null; }
-  finally { clearTimeout(timer); }
+  finally { clearTimeout(timer); clearTimeout(slowTimer); }
 }
 
 async function startSong(song) {
@@ -4883,11 +4928,30 @@ function applySongVolume(song) {
   else music.volume = Math.min(1, vol * OPT.music);
 }
 
+function audioToast(msg) {
+  try {
+    let el = document.getElementById('audio-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'audio-toast';
+      el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483500;max-width:90%;padding:8px 14px;border-radius:12px;background:rgba(160,30,30,.92);color:#fff;font:600 14px system-ui,sans-serif;text-align:center;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 6000);
+  } catch (e) {  }
+}
+
+let warmSeq = 0;
 function warmDecoder(token) {
+  const mySeq = ++warmSeq;
   try {
     const wasMuted = music.muted;
-    const restore = () => { music.muted = wasMuted; };
+    const restore = () => { if (mySeq === warmSeq) music.muted = wasMuted; };
     const fin = () => {
+      if (mySeq !== warmSeq) return;
       try { music.pause(); music.currentTime = 0; } catch (e) {  }
       restore();
       frameEma = 16.7;
@@ -4996,12 +5060,25 @@ function startPlayback() {
   startUpdateLoop();
   runIntro(token, () => { warmDecoder(token); runStartCountdown(token, () => {
     if (token !== playToken || mode !== 'starting') return;
+    warmSeq++;
+    music.muted = false;
     music.currentTime = 0;
     wallStart = performance.now();
     const p = music.play();
-    if (p && p.then) p.then(() => arm(true), (err) => {
+    const checkSound = () => {
+      if (token !== playToken || mode !== 'playing' || !useAudio) return;
+      if (music.paused || music.muted || music.currentTime < 0.2) {
+        audioToast('No sound: paused=' + music.paused + ' muted=' + music.muted + ' time=' + music.currentTime.toFixed(1) +
+          ' ready=' + music.readyState + ' err=' + (music.error ? music.error.code : 'none'));
+        if (music.muted) music.muted = false;
+        if (music.paused) { const q = music.play(); if (q && q.catch) q.catch(() => {}); }
+      }
+    };
+    if (p && p.then) p.then(() => { arm(true); setTimeout(checkSound, 2000); }, (err) => {
       console.warn('music.play() rejected:', err && err.name, err && err.message, 'mediaError:', music.error && music.error.code);
-      setStatus('Audio failed (' + ((err && err.name) || (music.error && 'code ' + music.error.code) || 'unknown') + ')');
+      const why = (err && err.name) || (music.error && 'code ' + music.error.code) || 'unknown';
+      setStatus('Audio failed (' + why + ')');
+      audioToast('Audio failed (' + why + ')');
       arm(false);
     });
     else arm(true);
