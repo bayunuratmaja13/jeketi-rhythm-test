@@ -38,7 +38,7 @@
       { id: 'm_b2',     text: 'Get B or better on 2 songs',   type: 'grade',    target: 2, arg: 2 },
       { id: 'm_feat',   text: "Finish today's featured song", type: 'featured', target: 1 },
       { id: 'm_fin4',   text: 'Finish 4 songs',               type: 'finish',   target: 4 },
-      { id: 'm_perf600', text: 'Hit 600 PERFECTs',            type: 'perfects', target: 600 },
+      { id: 'm_perf600', text: 'Hit 480 PERFECTs',            type: 'perfects', target: 480 },
       { id: 'm_combo150', text: 'Reach a 150 combo',          type: 'combo',    target: 150 },
       { id: 'm_b3',     text: 'Get B or better on 3 songs',  type: 'grade',    target: 3, arg: 2 },
       { id: 'm_perf300', text: 'Hit 300 PERFECTs',            type: 'perfects', target: 300 },
