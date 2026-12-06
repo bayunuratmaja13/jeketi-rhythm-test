@@ -21,7 +21,8 @@ const backToMainBtn = document.getElementById('back-to-main-btn');
   try {
     const a = document.createElement('audio');
     const canOgg = !!(a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'));
-    if (canOgg || !Array.isArray(window.SONGS)) return;
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if ((canOgg && !ios) || !Array.isArray(window.SONGS)) return;
     const swap = (u) => (typeof u === 'string' ? u.replace(/\.ogg(\?.*)?$/i, '.m4a$1') : u);
     const M4A_ONLY = null;
     window.SONGS.forEach((s) => {
@@ -1106,7 +1107,7 @@ function audioMimeOf(url) {
 (function newPlayerNotice() {
   const IOS_ONLY = false;
   const KEY = 'jeketi.iosNotice';
-  const MSG = 'maaf kalo beberapa device ios ga ada suara lagunya, sampai saat ini belum ada fix... tolong main di device lain atau laptop aja ya huhuhu';
+  const MSG = 'maaf kalo beberapa device ios ga ada suara lagunya atau notes ga sesuai beat, sampai saat ini belum ada fix... tolong main di device lain atau laptop dulu ya huhuhu';
   if (IOS_ONLY && !IS_IOS) return;
   try { if (localStorage.getItem(KEY)) return; } catch (e) {  }
   let sawStarter = false, timer = 0;
@@ -5101,7 +5102,7 @@ function startPlayback() {
       if (token !== playToken || mode !== 'playing' || !useAudio) return;
       if (music.paused || music.muted || music.currentTime < 0.2) {
         audioToast('No sound: paused=' + music.paused + ' muted=' + music.muted + ' time=' + music.currentTime.toFixed(1) +
-          ' ready=' + music.readyState + ' err=' + (music.error ? music.error.code : 'none'));
+          ' ready=' + music.readyState + ' file=' + ((music.currentSrc || '').split(/[?#]/)[0].split('.').pop().slice(0, 5) || '?') + ' err=' + (music.error ? music.error.code : 'none'));
         if (music.muted) music.muted = false;
         if (music.paused) { const q = music.play(); if (q && q.catch) q.catch(() => {}); }
       }
