@@ -1107,7 +1107,7 @@ function audioMimeOf(url) {
 (function newPlayerNotice() {
   const IOS_ONLY = false;
   const KEY = 'jeketi.iosNotice';
-  const MSG = 'maaf kalo beberapa device ios ga ada suara lagunya atau notes ga sesuai beat, sampai saat ini belum ada fix... tolong main di device lain atau laptop dulu ya huhuhu';
+  const MSG = 'maaf kalo beberapa device ios ga ada suara lagunya atau notes ga sesuai sama beat, sampai saat ini belum ada fix... tolong main di device lain atau laptop dulu ya huhuhu';
   if (IOS_ONLY && !IS_IOS) return;
   try { if (localStorage.getItem(KEY)) return; } catch (e) {  }
   let sawStarter = false, timer = 0;
@@ -5099,7 +5099,7 @@ function startPlayback() {
     wallStart = performance.now();
     const p = music.play();
     const checkSound = () => {
-      if (token !== playToken || mode !== 'playing' || !useAudio) return;
+      if (token !== playToken || mode !== 'playing' || !useAudio || document.hidden) return;
       if (music.paused || music.muted || music.currentTime < 0.2) {
         audioToast('No sound: paused=' + music.paused + ' muted=' + music.muted + ' time=' + music.currentTime.toFixed(1) +
           ' ready=' + music.readyState + ' file=' + ((music.currentSrc || '').split(/[?#]/)[0].split('.').pop().slice(0, 5) || '?') + ' err=' + (music.error ? music.error.code : 'none'));
