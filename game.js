@@ -273,7 +273,9 @@ function buzz(ms) {
   navigator.vibrate(ms);
 }
 const OPT_KEY = 'jeketi.options';
-const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT, extra: 0, keys: DEFAULT_KEYS.slice() };
+const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT, extra: 0, offset: 0, keys: DEFAULT_KEYS.slice() };
+const OFFSET_MIN = -480, OFFSET_MAX = 480, OFFSET_STEP = 5;
+function clockShift() { return useAudio ? -OPT.offset : 0; }
 const EXTRA_MAX = 10, EXTRA_STEP = 0.5;
 function effSpeed() { return OPT.speed + (OPT.speed >= SPEED_MAX ? OPT.extra : 0); }
 try {
@@ -283,6 +285,7 @@ try {
   if (typeof o.vib === 'boolean') OPT.vib = o.vib;
   if (Array.isArray(o.keys) && o.keys.length === 4 && o.keys.every((k) => typeof k === 'string' && k && RESERVED_KEYS.indexOf(k) < 0) && new Set(o.keys).size === 4) OPT.keys = o.keys.slice();
   if (o.gfxReset === GFX_RESET_VER && typeof o.gfx === 'boolean') OPT.gfx = o.gfx;
+  if (typeof o.offset === 'number' && isFinite(o.offset)) OPT.offset = Math.max(OFFSET_MIN, Math.min(OFFSET_MAX, Math.round(o.offset / OFFSET_STEP) * OFFSET_STEP));
   if (typeof o.extra === 'number' && isFinite(o.extra)) OPT.extra = Math.max(0, Math.min(EXTRA_MAX, Math.round(o.extra / EXTRA_STEP) * EXTRA_STEP));
   if (o.speedReset === SPEED_RESET_VER && typeof o.speed === 'number' && isFinite(o.speed)) {
     const sp = o.speedScale === SPEED_SCALE ? o.speed : (o.speed - 2) / 1.6;
@@ -351,7 +354,7 @@ function resetClock() {
 }
 
 function getSongTime() {
-  if (mode === 'paused' || mode === 'countdown' || mode === 'resuming') return frozenTime;
+  if (mode === 'paused' || mode === 'countdown' || mode === 'resuming') return frozenTime + clockShift();
   if (!useAudio) return performance.now() - wallStart - wallOffset;
 
   const p = performance.now();
@@ -386,7 +389,7 @@ function getSongTime() {
     smoothT = t;
     smoothPerf = p;
   }
-  return smoothT;
+  return smoothT + clockShift();
 }
 
 function startUpdateLoop() {
@@ -1540,7 +1543,7 @@ function pauseGame() {
   if (mode !== 'playing' && mode !== 'countdown') return;
   if (mode === 'playing') {
     flushHitFx();
-    frozenTime = getSongTime();
+    frozenTime = getSongTime() - clockShift();
     pauseStartWall = performance.now();
   }
   mode = 'paused';
@@ -5637,6 +5640,11 @@ optionEl.innerHTML = `
       <div class="osd-note n2"></div>
     </div>
     <div class="opt-hint opt-speed-hint">Higher = notes fall faster (timing and score stay the same).</div>
+    <div class="opt-row">
+      <label class="opt-label" for="opt-offset">Audio Offset</label>
+      <input id="opt-offset" type="range" min="${OFFSET_MIN}" max="${OFFSET_MAX}" step="${OFFSET_STEP}">
+      <output class="opt-val" id="opt-offset-v"></output>
+    </div>
     <div class="opt-row" id="opt-vib-row">
       <span class="opt-label">Vibration</span>
       <button type="button" class="opt-toggle" id="opt-vib" role="switch"></button>
@@ -5673,6 +5681,8 @@ const optSfx = optionEl.querySelector('#opt-sfx'), optSfxV = optionEl.querySelec
 const optVib = optionEl.querySelector('#opt-vib'), optGfx = optionEl.querySelector('#opt-gfx');
 const optSpeed = optionEl.querySelector('#opt-speed'), optSpeedV = optionEl.querySelector('#opt-speed-v');
 const optExtra = optionEl.querySelector('#opt-extra'), optExtraV = optionEl.querySelector('#opt-extra-v'), optExtraRow = optionEl.querySelector('#opt-extra-row');
+const optOffset = optionEl.querySelector('#opt-offset'), optOffsetV = optionEl.querySelector('#opt-offset-v');
+const offsetText = (v) => (v > 0 ? '+' : '') + v;
 const speedDemo = optionEl.querySelector('#opt-speed-demo'), speedDemoNotes = speedDemo.querySelectorAll('.osd-note');
 const optKeyBtns = Array.from(optionEl.querySelectorAll('.opt-key'));
 const optKeysMsg = optionEl.querySelector('#opt-keys-msg'), optKeysReset = optionEl.querySelector('#opt-keys-reset');
@@ -5750,6 +5760,7 @@ function syncOptions() {
   optMusic.value = Math.round(OPT.music * 100); optMusicV.textContent = Math.round(OPT.music * 100) + '%';
   optSfx.value = Math.round(OPT.sfx * 100); optSfxV.textContent = Math.round(OPT.sfx * 100) + '%';
   optSpeed.value = OPT.speed; optSpeedV.textContent = OPT.speed.toFixed(1);
+  optOffset.value = OPT.offset; optOffsetV.textContent = offsetText(OPT.offset);
   syncExtra();
   for (const [b, on] of [[optVib, OPT.vib], [optGfx, OPT.gfx]]) { b.setAttribute('aria-checked', on ? 'true' : 'false'); b.textContent = on ? 'ON' : 'OFF'; }
 }
@@ -5891,6 +5902,11 @@ optExtra.addEventListener('input', () => {
   saveOpt();
   startSpeedDemo();
 });
+optOffset.addEventListener('input', () => {
+  OPT.offset = Math.max(OFFSET_MIN, Math.min(OFFSET_MAX, Number(optOffset.value) || 0));
+  optOffsetV.textContent = offsetText(OPT.offset);
+  saveOpt();
+});
 optSfx.addEventListener('change', () => { try { ensureAudio(); UI_SND.chip(1); } catch (e) {  } });
 optVib.addEventListener('click', () => { OPT.vib = !OPT.vib; saveOpt(); syncOptions(); if (OPT.vib) buzz(30); });
 optGfx.addEventListener('click', () => { OPT.gfx = !OPT.gfx; saveOpt(); syncOptions(); applyGfx(); });
@@ -5981,7 +5997,7 @@ function update(ts) {
   const dt = lastFrameT ? Math.min(ts - lastFrameT, 100) : 16.7;
   lastFrameT = ts;
 
-  if (mode === 'countdown') { tickCountdown(); drawField(frozenTime, dt); if (songFx) songFxUpdate(dt); return; }
+  if (mode === 'countdown') { tickCountdown(); drawField(frozenTime + clockShift(), dt); if (songFx) songFxUpdate(dt); return; }
   if (mode === 'starting' && introShow) {
     if (introT0) {
       const k = Math.min(1, Math.max(0, (performance.now() - introT0 - INTRO_NOTES_AT) / INTRO_NOTES_MS));
