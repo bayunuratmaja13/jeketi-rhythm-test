@@ -273,7 +273,9 @@ function buzz(ms) {
   navigator.vibrate(ms);
 }
 const OPT_KEY = 'jeketi.options';
-const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT, keys: DEFAULT_KEYS.slice() };
+const OPT = { music: 1, sfx: 1, vib: true, gfx: GFX_DEFAULT, speed: SPEED_DEFAULT, extra: 0, keys: DEFAULT_KEYS.slice() };
+const EXTRA_MAX = 10, EXTRA_STEP = 0.5;
+function effSpeed() { return OPT.speed + (OPT.speed >= SPEED_MAX ? OPT.extra : 0); }
 try {
   const o = JSON.parse(localStorage.getItem(OPT_KEY) || '{}');
   if (typeof o.music === 'number') OPT.music = Math.max(0, Math.min(1, o.music));
@@ -281,12 +283,13 @@ try {
   if (typeof o.vib === 'boolean') OPT.vib = o.vib;
   if (Array.isArray(o.keys) && o.keys.length === 4 && o.keys.every((k) => typeof k === 'string' && k && RESERVED_KEYS.indexOf(k) < 0) && new Set(o.keys).size === 4) OPT.keys = o.keys.slice();
   if (o.gfxReset === GFX_RESET_VER && typeof o.gfx === 'boolean') OPT.gfx = o.gfx;
+  if (typeof o.extra === 'number' && isFinite(o.extra)) OPT.extra = Math.max(0, Math.min(EXTRA_MAX, Math.round(o.extra / EXTRA_STEP) * EXTRA_STEP));
   if (o.speedReset === SPEED_RESET_VER && typeof o.speed === 'number' && isFinite(o.speed)) {
     const sp = o.speedScale === SPEED_SCALE ? o.speed : (o.speed - 2) / 1.6;
     OPT.speed = Math.max(SPEED_MIN, Math.min(SPEED_MAX, Math.round(sp / SPEED_STEP) * SPEED_STEP));
   }
 } catch (e) {  }
-APPROACH_TIME = approachFor(OPT.speed);
+APPROACH_TIME = approachFor(effSpeed());
 function rebuildKeyMap() { KEY_TO_LANE = {}; OPT.keys.forEach((code, i) => { KEY_TO_LANE[code] = i; }); }
 rebuildKeyMap();
 function keyLabel(code) {
@@ -585,8 +588,27 @@ function showGameScreen() {
 }
 
 function titleSizeClass(t) {
-  const n = String(t).length;
-  return n > 38 ? ' tl-3' : n > 32 ? ' tl-2' : n > 24 ? ' tl-1' : '';
+  t = String(t);
+  const n = t.length;
+  let k = n > 38 ? 3 : n > 32 ? 2 : n > 24 ? 1 : 0;
+  if (n >= 28 && k < 3) {
+    // long titles: pick the smallest shrink step whose word wrap fits the title box
+    // (2 lines normally, 3 lines at the smallest step); catches long words like "Menggandeng"
+    const words = t.split(/\s+/), scale = [1, 0.86, 0.74, 0.64];
+    for (let j = k; j < 4; j++) {
+      const cap = 11.5 / scale[j], maxLines = j === 3 ? 3 : 2;
+      let lines = 1, cur = 0, ok = true;
+      for (const w of words) {
+        if (w.length > cap) { ok = false; break; }
+        if (cur === 0) cur = w.length;
+        else if (cur + 1 + w.length <= cap) cur += 1 + w.length;
+        else { lines++; cur = w.length; }
+      }
+      if (ok && lines <= maxLines) { k = j; break; }
+      k = j;
+    }
+  }
+  return k ? ' tl-' + k : '';
 }
 
 function buildMenu() {
@@ -1359,11 +1381,10 @@ function showResultsNow() {
   const grade = gradeFor(acc, score);
   const fullCombo = stats.MISS === 0 && judgedCount > 0;
   const allPerfect = fullCombo && stats.BAD === 0 && stats.GREAT === 0 && stats.GOOD === 0;
-  const isHalf = halfEnd > 0;
-  if (window.Leaderboard && !isHalf) { try { Leaderboard.onResults(currentSong, score, acc); } catch (e) {  } }
+  if (window.Leaderboard) { try { Leaderboard.onResults(currentSong, score, acc); } catch (e) {  } }
 
   let isRecord = false;
-  if (currentSong && !isHalf) {
+  if (currentSong) {
     const prev = loadBest(currentSong.id);
     isRecord = !prev || score > (prev.score || 0);
     if (isRecord) {
@@ -1381,7 +1402,7 @@ function showResultsNow() {
   }
 
   clearResultTimers();
-  if (finalSongEl) finalSongEl.textContent = currentSong ? currentSong.title + (isHalf ? ' (HALF)' : '') : '';
+  if (finalSongEl) finalSongEl.textContent = currentSong ? currentSong.title : '';
   setCoverImage(finalCoverEl, currentSong);
 
   finalScoreEl.textContent = '0';
@@ -1451,7 +1472,7 @@ function showResultsNow() {
   }
 
   let dailyBonus = false;
-  if (window.Daily && !isHalf) {
+  if (window.Daily) {
     try {
       dailyBonus = !!(currentSong && Daily.isFeatured(currentSong.id));
       Daily.onRun({ songId: currentSong && currentSong.id, grade, fullCombo, allPerfect, maxCombo, perfects: stats.PERFECT, score });
@@ -1460,7 +1481,6 @@ function showResultsNow() {
   if (window.Points) {
     let earned = Points.earnFor(grade, fullCombo, allPerfect);
     if (dailyBonus) earned = Math.round(earned * Daily.FEATURED_MULT);
-    if (isHalf) earned = 0;
     Points.add(earned);
     finalPointsEl.innerHTML =
       '<div class="rl-pt-line">' + POINT_LOGO_HTML + '<span class="rl-pt-amt">+' + earned.toLocaleString('en-US') + '</span></div>' +
@@ -2205,6 +2225,20 @@ THEMES.blackwhite = {
   padLine: 'rgba(255,205,230,0.85)', recStroke: 'rgba(255,107,166,0.65)',
   atmoOpacity: [1, 1, 1, 1, 1],
 };
+THEMES.kusuka = {
+  hex: '#ff6ba6', lane: '#ff6ba6',
+  atmo: 'radial-gradient(circle,#fff6fa 0 3.5px,transparent 4.5px) 0 0/30px 30px,' +
+        'radial-gradient(circle,#fff6fa 0 3.5px,transparent 4.5px) 15px 15px/30px 30px,' +
+        '#ffe4ee',
+  pulse: 'radial-gradient(ellipse at 50% 100%,rgba(255,255,255,0.3) 0%,transparent 62%)', flash: 'rgba(255,255,255,0.15)',
+  notes: [],
+  fx: { perfect: '#ffffff', great: '#8ec5f4', good: '#c9b8ff' },
+  petals: ['#ffffff', '#cfe6ff', '#ffffff', '#e4f1ff'], petalShape: 'bead',
+  track: ['rgba(20,8,40,0)', 'rgba(34,12,60,0.55)', 'rgba(70,18,80,0.78)'],
+  edge: 'rgba(255,170,215,0.16)', rail: 'rgba(255,196,228,0.9)', railGlow: 'rgba(255,107,166,0.9)',
+  padLine: 'rgba(255,205,230,0.85)', recStroke: 'rgba(255,107,166,0.65)',
+  atmoOpacity: [1, 1, 1, 1, 1],
+};
 let TH = null;
 let COLS_NOW = NOTE_COLS;
 const noteCols = () => COLS_NOW;
@@ -2241,7 +2275,10 @@ function timeToScale(t) {
   if (t > 1.3) t = 1.3;
   return 1 / (Z_FAR - (Z_FAR - 1) * t);
 }
-function tierVariant() { const t = getTier(combo); return t >= 4 ? 3 : t >= 3 ? 2 : t >= 2 ? 1 : 0; }
+function tierVariant() {
+  if (currentSong && currentSong.noteJump && combo >= currentSong.noteJump) return 3;
+  const t = getTier(combo); return t >= 4 ? 3 : t >= 3 ? 2 : t >= 2 ? 1 : 0;
+}
 
 function cardStripBottom() {
   const c = document.querySelector('.card-cheer .pos-c') || document.querySelector('.card-cheer .cc-card');
@@ -2756,6 +2793,49 @@ const petals = (() => {
     g.fill();
     return c;
   }
+  let heartMode = false;
+  const HEART_N = COARSE ? [5, 8, 12, 17, 23] : [10, 17, 27, 40, 56];
+  const HEART_BASE = 0.675;
+  const HEART_AMP = [0.08, 0.11, 0.14, 0.18, 0.22];
+  const HEART_RATE = [0.9, 1.05, 1.2, 1.4, 1.65];
+  const BEAT_N = 64;
+  const BEAT = new Float32Array(BEAT_N);
+  for (let i = 0; i < BEAT_N; i++) {
+    const x = i / BEAT_N;
+    const lub = x < 0.22 ? Math.sin(x / 0.22 * Math.PI) : 0;
+    const dub = x > 0.3 && x < 0.5 ? Math.sin((x - 0.3) / 0.2 * Math.PI) * 0.6 : 0;
+    BEAT[i] = Math.max(lub, dub);
+  }
+  function makeHeart() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext ? c.getContext('2d') : null;
+    if (!g) return c;
+    g.translate(32, 33);
+    const path = () => {
+      g.beginPath();
+      g.moveTo(0, 17);
+      g.bezierCurveTo(-24, 1, -17, -17, 0, -7);
+      g.bezierCurveTo(17, -17, 24, 1, 0, 17);
+      g.closePath();
+    };
+    g.shadowColor = 'rgba(255,105,170,0.95)'; g.shadowBlur = 11;
+    g.fillStyle = '#ff6fa8'; g.globalAlpha = 0.9;
+    path(); g.fill();
+    g.shadowBlur = 5; g.globalAlpha = 0.6;
+    path(); g.fill();
+    g.shadowBlur = 0;
+    const grad = g.createRadialGradient(-6, -8, 2, 0, 0, 24);
+    grad.addColorStop(0, '#ffa6cf');
+    grad.addColorStop(1, '#ff5c9d');
+    g.fillStyle = grad; g.globalAlpha = 0.96;
+    path(); g.fill();
+    g.globalAlpha = 0.55; g.strokeStyle = '#ffd0e4'; g.lineWidth = 1.4;
+    path(); g.stroke();
+    g.globalAlpha = 0.6; g.fillStyle = '#ffffff';
+    g.beginPath(); g.ellipse(-9, -8, 4, 2.4, -0.6, 0, Math.PI * 2); g.fill();
+    return c;
+  }
   let textMode = false;
   function makeTextSprite(color, text) {
     const c = document.createElement('canvas');
@@ -3264,6 +3344,7 @@ const petals = (() => {
     sprites.length = 0;
     if (planeMode) { buildPlane(); return; }
     if (spellMode) { buildSpell(); return; }
+    if (heartMode) { textMode = false; sprites.push(makeHeart()); return; }
     if (chocoMode) { chocoSprites.length = 0; chocoSprites.push(makeChoco(0), makeChoco(1)); return; }
     if (fruitMode) { buildFruit(); return; }
     if (indoMode) { buildIndo(); return; }
@@ -3300,7 +3381,9 @@ const petals = (() => {
       vr: (Math.random() - 0.5) * 2.4,
       s: 0.45 + Math.random() * 0.5,
       a: 0.35 + Math.random() * 0.4,
-      spriteIdx: mixPal ? (Math.random() * COLORS.length) | 0 : tier,
+      spriteIdx: heartMode ? 0 : mixPal ? (Math.random() * COLORS.length) | 0 : tier,
+      big: 1.3 + Math.random() * 0.2,
+      bp: Math.random(),
       kind: Math.floor(Math.random() * FRUIT_KINDS),
       fast: !!fast,
     });
@@ -3309,6 +3392,7 @@ const petals = (() => {
   function target() {
     if (reduceMotion) return 0;
     if (planeMode) return Math.round(PLANE_N[tier] * quality);
+    if (heartMode) return Math.round(HEART_N[tier] * quality * PETAL_SCALE);
     if (chocoMode) return Math.round(CHOCO_N[tier] * quality * PETAL_SCALE);
     if (sunMode) return Math.round(SUN_N[tier] * quality * PETAL_SCALE);
     return Math.round(TARGETS[tier] * quality * PETAL_SCALE);
@@ -3351,6 +3435,11 @@ const petals = (() => {
       on = !!on;
       if (on === chocoMode) return;
       chocoMode = on; buildSprites(curText);
+    },
+    setHeart(on) {
+      on = !!on;
+      if (on === heartMode) return;
+      heartMode = on; list.length = 0; buildSprites(curText);
     },
     setFruit(on) {
       on = !!on;
@@ -3405,10 +3494,19 @@ const petals = (() => {
         p.rot += p.vr * sec;
         if (p.y > h + 30) {
           if (list.length > want || p.fast) { list.splice(i, 1); continue; }
-          p.y = -20; p.x = Math.random() * w; p.spriteIdx = mixPal ? (Math.random() * COLORS.length) | 0 : tier;
+          p.y = -20; p.x = Math.random() * w; p.spriteIdx = heartMode ? 0 : mixPal ? (Math.random() * COLORS.length) | 0 : tier;
         }
-        const ang = textMode ? p.r0 + Math.sin(p.phase * 1.3) * 0.5 : p.rot;
-        const cos = Math.cos(ang) * p.s * dpr, sin = Math.sin(ang) * p.s * dpr;
+        let sc = p.s;
+        let ang;
+        if (heartMode) {
+          p.bp += HEART_RATE[tier] * sec;
+          if (p.bp >= 1) p.bp -= 1;
+          sc = p.s * HEART_BASE * p.big * (1 + HEART_AMP[tier] * BEAT[(p.bp * BEAT_N) | 0]);
+          ang = p.r0 + Math.sin(p.phase * 1.3) * 0.4;
+        } else {
+          ang = textMode ? p.r0 + Math.sin(p.phase * 1.3) * 0.5 : p.rot;
+        }
+        const cos = Math.cos(ang) * sc * dpr, sin = Math.sin(ang) * sc * dpr;
         ctx.globalAlpha = p.a;
         ctx.setTransform(cos, sin, -sin, cos, p.x * dpr, p.y * dpr);
         const sp = sunMode ? sunSets[SUN_SET[tier]][0] : roachMode ? roachSets[ROACH_SET[tier]][p.kind & 1] : chocoMode ? chocoSprites[p.kind & 1] : fruitMode ? fruitSets[FRUIT_SET[tier]][p.kind] : indoMode ? indoSets[INDO_SET[tier]][p.kind & 1] : noteMode ? noteSprites[p.spriteIdx][p.kind & 1] : sprites[p.spriteIdx];
@@ -4214,7 +4312,7 @@ function applySongTheme(song) {
   else atmo.style.opacity = 0;
   if (FIELD.W) { buildSprites(); drawStatic(); }
 }
-function clearSongTheme() { if (TH) applySongTheme(null); }
+function clearSongTheme() { document.body.classList.remove('tier-jump'); if (TH) applySongTheme(null); }
 function songFxUpdate(dt) {
   try { songFx.update(dt); } catch (e) { console.warn('song effect failed', e); clearSongFx(); }
 }
@@ -4384,6 +4482,7 @@ function updateComboVisuals() {
   const ts = '' + tier;
   if (document.body.getAttribute('data-tier') !== ts) document.body.setAttribute('data-tier', ts);
   petals.setTier(tier);
+  document.body.classList.toggle('tier-jump', !!(currentSong && currentSong.noteJump && combo >= currentSong.noteJump));
   setThemeTier(tier);
   magicFx.setCombo(combo);
 }
@@ -4996,12 +5095,10 @@ function warmDecoder(token) {
   } catch (e) {  }
 }
 
-let halfMode = false, halfEnd = 0;
-
 let treasureNote = null, treasureGot = false;
 function setupTreasure() {
   treasureNote = null; treasureGot = false;
-  if (halfEnd > 0 || !window.Treasure || !Treasure.roll(currentSong)) return;
+  if (!window.Treasure || !Treasure.roll(currentSong)) return;
   const taps = queue.filter(n => !(n.dur > 0));
   const lo = Math.floor(taps.length * 0.15), hi = Math.floor(taps.length * 0.85);
   if (hi <= lo) return;
@@ -5021,18 +5118,10 @@ function startPlayback() {
   resetRunState();
   scoreMult = 1;
   if (window.Shop) { const run = Shop.beginRun(currentSong); scoreMult = run.mult; }
-  halfEnd = 0;
-  let runChart = currentChart;
-  if (halfMode && currentSong && currentSong.halfEnd > 0) {
-    halfEnd = +currentSong.halfEnd;
-    runChart = currentChart.filter(n => n.time + (n.duration || n.dur || 0) <= halfEnd);
-    if (!runChart.length) { halfEnd = 0; runChart = currentChart; }
-  }
   missLimit = Math.min(20, Math.max(10, Math.ceil(currentChart.length * 0.05)));
   updateLife();
   buildQueue(currentChart);
   { const total = perfectRunTotal(); scoreNorm = total > 0 ? BASE_MAX_SCORE / total : 1; }
-  if (runChart !== currentChart) buildQueue(runChart);
   setupTreasure();
   setComboHidden();
   document.body.dataset.tier = 0;
@@ -5048,6 +5137,7 @@ function startPlayback() {
   petals.setSpell(currentSong && currentSong.petalSpell);
   petals.setPlane(currentSong && currentSong.petalPlane);
   petals.setSakura(currentSong && currentSong.petalSakura);
+  petals.setHeart(currentSong && currentSong.petalHeart);
   applySongFx(currentSong);
   applySongTheme(currentSong);
   scoreEl.textContent = 'Score: 0';
@@ -5438,37 +5528,16 @@ confirmEl.innerHTML = `
       <button type="button" class="cp-yes">YES</button>
       <button type="button" class="cp-no">NO</button>
     </div>
-    <button type="button" class="cp-hs cp-half" style="display:none">PLAY HALF SONG<br>(NO POINT)</button>
     <button type="button" class="cp-hs">VIEW HIGH SCORE</button>
   </div>`;
 document.body.appendChild(confirmEl);
 const cpSong = confirmEl.querySelector('.cp-song'), cpArtist = confirmEl.querySelector('.cp-artist');
 const cpImg = confirmEl.querySelector('.cp-cover img'), cpYes = confirmEl.querySelector('.cp-yes'), cpNo = confirmEl.querySelector('.cp-no');
-const cpHs = confirmEl.querySelector('.cp-hs:not(.cp-half)');
-const cpHalf = confirmEl.querySelector('.cp-half');
-{
-  const box = confirmEl.querySelector('.cp-box');
-  const keepLast = () => { if (box.lastElementChild !== cpHalf) box.appendChild(cpHalf); };
-  new MutationObserver(keepLast).observe(box, { childList: true });
-  keepLast();
-}
-{
-  const st = document.createElement('style');
-  st.textContent = '.cp-hs.cp-half{line-height:1.1;padding:6px 0;background:linear-gradient(180deg,#6cb2ff,#2f74e0);box-shadow:0 4px 0 #1d4fa0;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}' +
-    '.cp-hs.cp-half:active{box-shadow:0 1px 0 rgba(0,0,0,.35)}';
-  document.head.appendChild(st);
-}
-cpHalf.addEventListener('click', () => {
-  const s = confirmSong; closeConfirm();
-  if (s && s.halfEnd > 0) { halfMode = true; proceedSong(s); }
-});
+const cpHs = confirmEl.querySelector('.cp-hs');
 let confirmSong = null;
 
 function askPlay(song) {
   confirmSong = song;
-  halfMode = false;
-  cpHalf.style.display = song.halfEnd > 0 ? '' : 'none';
-  if (cpHalf.parentNode.lastElementChild !== cpHalf) cpHalf.parentNode.appendChild(cpHalf);
   cpHs.textContent = 'VIEW HIGH SCORE';
   cpSong.textContent = song.title || song.id || '';
   cpArtist.textContent = song.artist || '';
@@ -5484,7 +5553,7 @@ function askPlay(song) {
 }
 function closeConfirm() { confirmEl.classList.remove('show'); confirmSong = null; }
 function denyPlay() { try { ensureAudio(); UI_SND.no(); } catch (e) {  } closeConfirm(); }
-cpYes.addEventListener('click', () => { const s = confirmSong; closeConfirm(); halfMode = false; if (s) proceedSong(s); });
+cpYes.addEventListener('click', () => { const s = confirmSong; closeConfirm(); if (s) proceedSong(s); });
 cpNo.addEventListener('click', () => closeConfirm());
 confirmEl.addEventListener('click', (e) => { if (e.target === confirmEl) denyPlay(); });
 cpHs.addEventListener('click', () => {
@@ -5570,6 +5639,11 @@ optionEl.innerHTML = `
       <input id="opt-speed" type="range" min="${SPEED_MIN}" max="${SPEED_MAX}" step="${SPEED_STEP}">
       <output class="opt-val" id="opt-speed-v"></output>
     </div>
+    <div class="opt-row" id="opt-extra-row">
+      <label class="opt-label" for="opt-extra">Extra Speed</label>
+      <input id="opt-extra" type="range" min="0" max="${EXTRA_MAX}" step="${EXTRA_STEP}">
+      <output class="opt-val" id="opt-extra-v"></output>
+    </div>
     <div class="opt-speed-demo" id="opt-speed-demo" aria-hidden="true">
       <div class="osd-lanes"><i></i><i></i><i></i></div>
       <div class="osd-line"></div>
@@ -5612,6 +5686,7 @@ const optMusic = optionEl.querySelector('#opt-music'), optMusicV = optionEl.quer
 const optSfx = optionEl.querySelector('#opt-sfx'), optSfxV = optionEl.querySelector('#opt-sfx-v');
 const optVib = optionEl.querySelector('#opt-vib'), optGfx = optionEl.querySelector('#opt-gfx');
 const optSpeed = optionEl.querySelector('#opt-speed'), optSpeedV = optionEl.querySelector('#opt-speed-v');
+const optExtra = optionEl.querySelector('#opt-extra'), optExtraV = optionEl.querySelector('#opt-extra-v'), optExtraRow = optionEl.querySelector('#opt-extra-row');
 const speedDemo = optionEl.querySelector('#opt-speed-demo'), speedDemoNotes = speedDemo.querySelectorAll('.osd-note');
 const optKeyBtns = Array.from(optionEl.querySelectorAll('.opt-key'));
 const optKeysMsg = optionEl.querySelector('#opt-keys-msg'), optKeysReset = optionEl.querySelector('#opt-keys-reset');
@@ -5627,7 +5702,7 @@ function startSpeedDemo() {
   const H = speedDemo.clientHeight;
   if (!H) return;
   const hitY = H - 12;
-  const ms = approachFor(OPT.speed), frames = [];
+  const ms = approachFor(effSpeed()), frames = [];
   for (let i = 0; i <= 12; i++) {
     const t = i / 12, sc = timeToScale(t);
     frames.push({
@@ -5672,11 +5747,24 @@ document.addEventListener('keydown', (e) => {
   document.addEventListener('keyup', (ev) => ev.preventDefault(), { capture: true, once: true });
 }, true);
 
+(function addExtraStyles() {
+  const st = document.createElement('style');
+  st.textContent = '#opt-extra-row.off{opacity:.4;filter:grayscale(1)}#opt-extra-row.off input{cursor:not-allowed}';
+  document.head.appendChild(st);
+})();
+function syncExtra() {
+  const on = OPT.speed >= SPEED_MAX;
+  optExtra.disabled = !on;
+  optExtraRow.classList.toggle('off', !on);
+  optExtra.value = OPT.extra;
+  optExtraV.textContent = OPT.extra.toFixed(1);
+}
 function syncOptions() {
   syncKeys();
   optMusic.value = Math.round(OPT.music * 100); optMusicV.textContent = Math.round(OPT.music * 100) + '%';
   optSfx.value = Math.round(OPT.sfx * 100); optSfxV.textContent = Math.round(OPT.sfx * 100) + '%';
   optSpeed.value = OPT.speed; optSpeedV.textContent = OPT.speed.toFixed(1);
+  syncExtra();
   for (const [b, on] of [[optVib, OPT.vib], [optGfx, OPT.gfx]]) { b.setAttribute('aria-checked', on ? 'true' : 'false'); b.textContent = on ? 'ON' : 'OFF'; }
 }
 function openOptions() {
@@ -5803,8 +5891,17 @@ optSfx.addEventListener('input', () => {
 });
 optSpeed.addEventListener('input', () => {
   OPT.speed = Number(optSpeed.value);
-  APPROACH_TIME = approachFor(OPT.speed);
+  APPROACH_TIME = approachFor(effSpeed());
   optSpeedV.textContent = OPT.speed.toFixed(1);
+  syncExtra();
+  saveOpt();
+  startSpeedDemo();
+});
+optExtra.addEventListener('input', () => {
+  if (OPT.speed < SPEED_MAX) return;
+  OPT.extra = Number(optExtra.value);
+  APPROACH_TIME = approachFor(effSpeed());
+  optExtraV.textContent = OPT.extra.toFixed(1);
   saveOpt();
   startSpeedDemo();
 });
@@ -5969,13 +6066,6 @@ function update(ts) {
   }
 
   flushHitFx();
-
-  if (halfEnd > 0 && now >= halfEnd + MAX_WINDOW + 150) {
-    try { music.pause(); } catch (e) {  }
-    displayScore = score;
-    showResults();
-    return;
-  }
 
   if (displayScore !== score) {
     const diff = score - displayScore;

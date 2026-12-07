@@ -2063,6 +2063,13 @@ html.play-phone body { background: #05020a; }
 #score { animation: none !important; }
 #beat-pulse { will-change: opacity; transform: translateZ(0); }
 body[data-tier="4"] #tier-glow { animation: none; }
+body.tier-jump #tier-glow {
+  opacity: 1; animation: none;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(155, 42, 133, 0.32), transparent 50%),
+    radial-gradient(ellipse at 0% 50%, rgba(107, 15, 92, 0.16), transparent 40%),
+    radial-gradient(ellipse at 100% 50%, rgba(107, 15, 92, 0.16), transparent 40%);
+}
 
 
 .results-card { overflow: visible !important; }

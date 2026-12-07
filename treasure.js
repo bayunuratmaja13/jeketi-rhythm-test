@@ -89,6 +89,12 @@
     jurus_rahasia_teleport: { equipped: 'A' },
     Heavy_Rotation: { equipped: 'A' },
     overture: { cards: [['marsha', 'A']] },
+    dai_dai_dai: { anyMember: 'S' },
+    onyx: { anyMember: 'A' },
+    heart_gata_virus: { anyMember: 'A' },
+    punkish: { anyMember: 'S' },
+    kusuka_hari_minggu: { anyMember: 'A' },
+    sambil_menggandeng_erat_tanganku: { anyMember: 'A' },
   };
 
   const DEFAULT_CHANCE = 0.48;
@@ -275,6 +281,11 @@
     if (!tr) return [];
     if (tr.cards) return tr.cards;
     if (tr.oneOf) return [tr.oneOf[Math.floor(Math.random() * tr.oneOf.length)]];
+    if (tr.anyMember) {
+      const pool = Cards.MEMBERS.filter(m => m.id !== song.guest);
+      const list = pool.length ? pool : Cards.MEMBERS;
+      return [[list[Math.floor(Math.random() * list.length)].id, tr.anyMember]];
+    }
     if (tr.equipped) {
       let ids = [];
       try {
