@@ -76,7 +76,7 @@ async function packFetch(url) {
     if (u.origin !== location.origin) return { ok: false };
     if (await isSaved(u)) return { ok: true, skipped: true, bytes: 0 };
     const audio = isAudio(u);
-    const res = await fetch(u.href, audio ? { cache: 'no-store', signal: ac.signal } : { signal: ac.signal });
+    const res = await fetch(u.href, audio ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-cache', signal: ac.signal });
     if (!res.ok || res.status !== 200) return { ok: false };
     const bytes = Number(res.headers.get('content-length')) || 0;
     const cache = await caches.open(audio ? AUDIO : PACK);
@@ -154,8 +154,7 @@ async function mediaResponse(req, u, event) {
       return hit || res;
     } catch (err) { if (hit) return hit; throw err; }
   }
-  if (hit && fromPack && !isChart(u)) return hit;
-  const refresh = fetch(req).then((res) => {
+  const refresh = fetch(u.href, { cache: 'no-cache' }).then((res) => {
     if (res && res.ok && res.status === 200) cache.put(keyOf(u), res.clone()).catch(() => {});
     return res;
   });
