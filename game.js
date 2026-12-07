@@ -2794,7 +2794,7 @@ const petals = (() => {
     return c;
   }
   let heartMode = false;
-  const HEART_N = COARSE ? [5, 8, 12, 17, 23] : [10, 17, 27, 40, 56];
+  const HEART_N = COARSE ? [3, 4, 6, 9, 12] : [5, 9, 14, 20, 28];
   const HEART_BASE = 0.675;
   const HEART_AMP = [0.08, 0.11, 0.14, 0.18, 0.22];
   const HEART_RATE = [0.9, 1.05, 1.2, 1.4, 1.65];
