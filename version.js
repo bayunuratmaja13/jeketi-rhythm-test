@@ -1,1 +1,1 @@
-window.GAME_VERSION = 80
+window.GAME_VERSION = 81

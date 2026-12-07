@@ -197,7 +197,6 @@ window.SONGS = [
     team: null,
     only: ['ella'],
     guest: 'pia',
-    theme: 'kusuka',
     audio: 'music/kusuka_hari_minggu.ogg',
     chart: 'charts/kusuka_hari_minggu.js',
     cover: 'images/kusuka_hari_minggu.webp'

@@ -2225,20 +2225,6 @@ THEMES.blackwhite = {
   padLine: 'rgba(255,205,230,0.85)', recStroke: 'rgba(255,107,166,0.65)',
   atmoOpacity: [1, 1, 1, 1, 1],
 };
-THEMES.kusuka = {
-  hex: '#ff6ba6', lane: '#ff6ba6',
-  atmo: 'radial-gradient(circle,#fff6fa 0 3.5px,transparent 4.5px) 0 0/30px 30px,' +
-        'radial-gradient(circle,#fff6fa 0 3.5px,transparent 4.5px) 15px 15px/30px 30px,' +
-        '#e676b0',
-  pulse: 'radial-gradient(ellipse at 50% 100%,rgba(255,255,255,0.3) 0%,transparent 62%)', flash: 'rgba(255,255,255,0.15)',
-  notes: [],
-  fx: { perfect: '#ffffff', great: '#8ec5f4', good: '#c9b8ff' },
-  petals: ['#ffffff', '#cfe6ff', '#ffffff', '#e4f1ff'], petalShape: 'bead',
-  track: ['rgba(20,8,40,0)', 'rgba(34,12,60,0.55)', 'rgba(70,18,80,0.78)'],
-  edge: 'rgba(255,170,215,0.16)', rail: 'rgba(255,196,228,0.9)', railGlow: 'rgba(255,107,166,0.9)',
-  padLine: 'rgba(255,205,230,0.85)', recStroke: 'rgba(255,107,166,0.65)',
-  atmoOpacity: [1, 1, 1, 1, 1],
-};
 let TH = null;
 let COLS_NOW = NOTE_COLS;
 const noteCols = () => COLS_NOW;
