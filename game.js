@@ -402,16 +402,28 @@ function measureLane() { layoutField(); if (songFx && songFx.resize) songFx.resi
 if ('ResizeObserver' in window) new ResizeObserver(measureLane).observe(playfieldEl);
 window.addEventListener('resize', measureLane);
 
+function bestGrade(a, b) {
+  const g = (GRADE_RANK[a] || 0) >= (GRADE_RANK[b] || 0) ? a : b;
+  return GRADE_RANK[g] ? g : 'C';
+}
+// score and grade (tier) are separate bests: a run can reach a higher grade with a lower score
 function loadBest(id) {
   try {
     const raw = localStorage.getItem(STORE_PREFIX + id);
     const o = raw ? JSON.parse(raw) : null;
-    if (o && o.run) { o.score = o.run.score; o.combo = o.run.combo; o.acc = o.run.acc; o.grade = o.run.grade; o.fc = !!o.run.fc; }
+    if (!o) return null;
+    const run = o.run || {};
+    o.score = Math.max(Number(o.score) || 0, Number(run.score) || 0);
+    o.grade = bestGrade(o.grade, run.grade);
+    o.fc = !!(o.fc || run.fc);
+    o.ap = !!(o.ap || run.ap);
+    if (o.run) { o.combo = run.combo; o.acc = run.acc; }
     return o;
   } catch (e) { return null; }
 }
 function saveBest(id, obj) {
-  try { localStorage.setItem(STORE_PREFIX + id, JSON.stringify(obj)); } catch (e) {  }
+  try { localStorage.setItem(STORE_PREFIX + id, JSON.stringify(obj)); return true; }
+  catch (e) { console.warn('could not save best score', e); return false; }
 }
 
 let previewAudio = null, previewTimer = null, previewToken = 0;
@@ -684,8 +696,8 @@ function buildMenu() {
 }
 
 function updateCardBests() {
-  if (window.Shop && Shop.renderBest) Shop.renderBest();
   updateCardStamps();
+  try { if (window.Shop && Shop.renderBest) Shop.renderBest(); } catch (e) { console.warn('renderBest failed', e); }
 }
 
 function updateCardStamps() {
@@ -1353,20 +1365,58 @@ const POINT_LOGO_SRC = 'images/point.png';
 const POINT_LOGO_HTML = '<img class="rl-pt-logo" src="' + POINT_LOGO_SRC + '" alt="" ' +
   'onerror="this.outerHTML=\'<span class=&quot;rl-pt-logo rl-pt-coin&quot;>P</span>\'">';
 
+function recordRun(song) {
+  if (!song) return false;
+  const acc = calcAccuracy();
+  const grade = gradeFor(acc, score);
+  const fc = stats.MISS === 0 && judgedCount > 0;
+  const ap = fc && stats.BAD === 0 && stats.GREAT === 0 && stats.GOOD === 0;
+  const prev = loadBest(song.id);
+  const isRecord = !prev || score > prev.score;
+
+  let rec = prev;
+  if (isRecord) {
+    let bonus = 0, cards = [];
+    try {
+      const sr = (window.Shop && Shop.getRun) ? Shop.getRun() : null;
+      if (sr) {
+        bonus = sr.bonus || 0;
+        cards = (sr.cards || []).filter(Boolean).map(cd => ({ id: cd.id, tier: cd.tier, center: !!cd.center }));
+      }
+    } catch (e) { console.warn('could not read the card lineup', e); }
+    rec = {
+      score, combo: maxCombo, acc,
+      run: {
+        score, combo: maxCombo, acc, grade, fc, ap,
+        stats: { PERFECT: stats.PERFECT, GREAT: stats.GREAT, GOOD: stats.GOOD, BAD: stats.BAD, MISS: stats.MISS },
+        bonus, cards
+      }
+    };
+  }
+  rec.grade = bestGrade(prev && prev.grade, grade);
+  rec.fc = !!((prev && prev.fc) || fc);
+  rec.ap = !!((prev && prev.ap) || ap);
+  if (!saveBest(song.id, rec)) audioToast('Could not save your high score (storage is full or blocked)');
+  return isRecord;
+}
+
 function showResults() {
   let drop = null;
   if (treasureGot && window.Treasure && currentSong) {
     try { drop = Treasure.collect(currentSong); } catch (e) { drop = null; }
   }
   treasureGot = false; treasureNote = null;
-  if (!drop) { showResultsNow(); return; }
+  // save first, so closing the game during an animation cannot lose the result
+  let isRecord = false;
+  try { isRecord = recordRun(currentSong); } catch (e) { console.warn('saving the result failed', e); }
+  if (!drop) { showResultsNow(isRecord); return; }
   mode = 'idle';
   pauseBtn.classList.remove('show');
   releaseAllInputs();
-  Treasure.play(drop, showResultsNow);
+  Treasure.play(drop, () => showResultsNow(isRecord));
 }
 
-function showResultsNow() {
+function showResultsNow(isRecord) {
   exitHighScoreView();
   mode = 'idle';
   pauseBtn.classList.remove('show');
@@ -1385,24 +1435,6 @@ function showResultsNow() {
   const fullCombo = stats.MISS === 0 && judgedCount > 0;
   const allPerfect = fullCombo && stats.BAD === 0 && stats.GREAT === 0 && stats.GOOD === 0;
   if (window.Leaderboard) { try { Leaderboard.onResults(currentSong, score, acc); } catch (e) {  } }
-
-  let isRecord = false;
-  if (currentSong) {
-    const prev = loadBest(currentSong.id);
-    isRecord = !prev || score > (prev.score || 0);
-    if (isRecord) {
-      const sr = (window.Shop && Shop.getRun) ? Shop.getRun() : null;
-      saveBest(currentSong.id, {
-        score, combo: maxCombo, acc, grade, fc: fullCombo,
-        run: {
-          score, combo: maxCombo, acc, grade, fc: fullCombo, ap: allPerfect,
-          stats: { PERFECT: stats.PERFECT, GREAT: stats.GREAT, GOOD: stats.GOOD, BAD: stats.BAD, MISS: stats.MISS },
-          bonus: sr ? sr.bonus : 0,
-          cards: sr && sr.cards ? sr.cards.map(cd => ({ id: cd.id, tier: cd.tier, center: !!cd.center })) : []
-        }
-      });
-    }
-  }
 
   clearResultTimers();
   if (finalSongEl) finalSongEl.textContent = currentSong ? currentSong.title : '';
@@ -5569,19 +5601,19 @@ function openHighScoreView(song) {
   finalSongEl.textContent = song.title || '';
   setCoverImage(finalCoverEl, song);
   [finalScoreEl, finalComboEl, finalAccEl].concat(Object.keys(judgeNumEls).map(k => judgeNumEls[k])).forEach(el => { el._numTok = (el._numTok || 0) + 1; });
-  finalScoreEl.textContent = Math.round(r.score || 0).toLocaleString();
+  finalScoreEl.textContent = Math.round(best.score).toLocaleString();
   finalComboEl.textContent = Math.round(r.combo || 0).toLocaleString();
   finalAccEl.textContent = ((r.acc || 0) * 100).toFixed(1) + '%';
   for (const k in judgeNumEls) judgeNumEls[k].textContent = r.stats ? String(r.stats[k] || 0) : '–';
   finalGradeEl.getAnimations().forEach(a => a.cancel());
-  const g = r.grade || 'C';
+  const g = best.grade;
   finalGradeEl.textContent = g;
   finalGradeEl.className = 'grade-stamp g-' + g;
   finalGradeEl.style.opacity = 1;
   finalGradeEl.style.transform = 'rotate(-8deg)';
   finalBannerEl.getAnimations().forEach(a => a.cancel());
-  finalBannerEl.textContent = r.ap ? '★ ALL PERFECT ★' : (r.fc ? 'FULL COMBO' : '');
-  finalBannerEl.className = 'results-banner' + (r.ap ? ' ap' : r.fc ? ' fc' : '');
+  finalBannerEl.textContent = best.ap ? '★ ALL PERFECT ★' : (best.fc ? 'FULL COMBO' : '');
+  finalBannerEl.className = 'results-banner' + (best.ap ? ' ap' : best.fc ? ' fc' : '');
   finalBannerEl.style.opacity = 1;
   finalRecordEl.classList.remove('show');
   finalPointsEl.innerHTML = '';
@@ -6093,12 +6125,16 @@ function update(ts) {
   }
 }
 
-music.addEventListener('ended', () => {
-  if (mode === 'playing') {
-    displayScore = score;
-    showResults();
-  }
-});
+// the song can end just as the game is paused; the result must still be saved
+function finishSong() {
+  if (mode !== 'playing' && mode !== 'paused' && mode !== 'countdown' && mode !== 'resuming') return;
+  pauseOverlay.classList.remove('show');
+  countdownEl.classList.remove('show');
+  if (window.Shop) Shop.setCheerPaused(false);
+  displayScore = score;
+  showResults();
+}
+music.addEventListener('ended', finishSong);
 
 buildMenu();
 showMainMenu();
