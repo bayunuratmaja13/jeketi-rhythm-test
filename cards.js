@@ -400,7 +400,7 @@
   }
   const COMBINE_NEED = [2, 3, 4, 5];
   const combineNeed = (ti) => COMBINE_NEED[ti] || 2;
-  const SELL_VALUE = [10, 20, 45, 90, 180];
+  const SELL_VALUE = [40, 80, 180, 360, 720];
   function canCombine(id, ti) { return ti >= 0 && ti < TIERS.length - 1 && countOf(id, ti) >= combineNeed(ti); }
   function combine(id, ti) {
     if (!canCombine(id, ti)) return null;
