@@ -632,7 +632,7 @@
     const duet = !!(curSong && curSong.duet) && gn.length > 0;
     const gtxt = gn.length > 3 ? gn.length + ' GUESTS' : gn.join(' & ');
     const allGuests = !!on && gn.length > 0 && gn.length === on.size;
-    const capHTML = 'HIGHEST CARDS EQUIPPED' + (duet ? ' <em>· DUET WITH ' + esc(gtxt) + '</em>' : allGuests ? ' <em>· ' + esc(songGuests(curSong).every(g => GUESTS[g].trainee) ? 'TRAINEE MEMBERS' : gn.length > 3 ? gn.length + ' SPECIAL GUESTS' : 'GUESTS ' + gtxt) + '</em>' : on ? ' <em>· CHOSEN MEMBERS' + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>' : tm ? ' <em>· TEAM ' + esc(tmName) + ' ONLY</em>' : ' <em>· ALL MEMBERS' + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>');
+    const capHTML = esc((curSong && curSong.words && curSong.words.equipped) || 'HIGHEST CARDS EQUIPPED') + (duet ? ' <em>· DUET WITH ' + esc(gtxt) + '</em>' : allGuests ? ' <em>· ' + esc(songGuests(curSong).every(g => GUESTS[g].trainee) ? 'TRAINEE MEMBERS' : gn.length > 3 ? gn.length + ' SPECIAL GUESTS' : 'GUESTS ' + gtxt) + '</em>' : on ? ' <em>· ' + esc((curSong.words && curSong.words.chosen) || 'CHOSEN MEMBERS') + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>' : tm ? ' <em>· TEAM ' + esc(tmName) + ' ONLY</em>' : ' <em>· ALL MEMBERS' + (gn.length ? ' WITH ' + esc(gtxt) : '') + '</em>');
     sqBar.classList.toggle('sq-big', slots > 12);
     const tagHTML = ids.length ? 'TEAM <b>+' + bo.total + '%</b> <small>' + ids.length + '/' + slots + '</small>' : (on ? 'NO CARDS OF THE CHOSEN MEMBERS YET · OPEN A PACK IN THE SHOP' : tm ? 'NO ' + esc(tmName) + ' CARDS YET · OPEN A PACK IN THE SHOP' : 'NO CARDS YET · OPEN A PACK IN THE SHOP');
     if (capHTML !== sqCapHTML) { sqCapHTML = capHTML; sqCap.innerHTML = capHTML; }
@@ -646,9 +646,10 @@
     let b = null;
     try { b = curSong && typeof loadBest === 'function' ? loadBest(curSong.id) : null; } catch (e) { b = null; }
     const has = b && Number(b.score) > 0;
+    const bw = (curSong && curSong.words) || {};
     const html = has
-      ? '<div class="sb-label">BEST SCORE</div><div class="sb-grade">' + esc(b.grade || '-') + '</div><div class="sb-score">' + fmt(b.score) + '</div>' + (b.fc ? '<div class="sb-fc">FULL COMBO</div>' : '')
-      : '<div class="sb-label">BEST SCORE</div><div class="sb-none">NOT PLAYED YET</div>';
+      ? '<div class="sb-label">' + esc(bw.bestLabel || 'BEST SCORE') + '</div><div class="sb-grade">' + esc(b.grade || '-') + '</div><div class="sb-score">' + fmt(b.score) + '</div>' + (b.fc ? '<div class="sb-fc">FULL COMBO</div>' : '')
+      : '<div class="sb-label">' + esc(bw.bestLabel || 'BEST SCORE') + '</div><div class="sb-none">' + esc(bw.noBest || 'NOT PLAYED YET') + '</div>';
     if (html !== sqBestHTML) { sqBestHTML = html; sqBest.innerHTML = html; }
   }
   function measureSquad() {
@@ -724,14 +725,18 @@
     if (!cpick || !pickEl) return;
     const title = pickEl.querySelector('.cpk-title'), sub = pickEl.querySelector('.cpk-sub');
     pickEl.classList.toggle('confirm', !!cpick.sel);
+    const w = cpick.song.words || {};
+    pickEl.querySelector('.cp-yes').textContent = w.yes || 'YES';
+    pickEl.querySelector('.cp-no').textContent = w.no || 'NO';
+    pickEl.querySelector('.cpk-back').textContent = w.back || 'BACK';
     if (!cpick.sel) {
-      title.textContent = 'PICK THE CENTER FOR THIS SONG';
-      sub.innerHTML = 'Tap one of your equipped cards below.<br>A higher tier card gives a bigger <b>CENTER</b> bonus.';
+      title.textContent = w.pickTitle || 'PICK THE CENTER FOR THIS SONG';
+      sub.innerHTML = w.pickSub || 'Tap one of your equipped cards below.<br>A higher tier card gives a bigger <b>CENTER</b> bonus.';
     } else {
       const ti = bestT(cpick.sel), t = C().TIERS && C().TIERS[ti], isG = !!GUESTS[cpick.sel];
       const pct = isG ? (GUESTS[cpick.sel].secret ? '???' : guestCenter(cpick.sel)) : centerBonusFor(ti), lab = isG ? guestLabel(cpick.sel) : (t ? t.id : '');
-      title.textContent = 'PICK ' + String(member(cpick.sel).name || '').toUpperCase() + ' AS CENTER?';
-      sub.innerHTML = '<b>CENTER</b> bonus <b>+' + pct + '%</b>' + (lab ? ' <small>(' + esc(lab) + ' card)</small>' : '');
+      title.textContent = (w.confirmTitle || 'PICK {name} AS CENTER?').replace('{name}', String(member(cpick.sel).name || '').toUpperCase());
+      sub.innerHTML = '<b>' + (w.bonus || 'CENTER') + '</b> ' + (w.bonusAfter || 'bonus') + ' <b>+' + pct + '%</b>' + (lab ? ' <small>(' + esc(lab) + ' ' + (w.card || 'card') + ')</small>' : '');
     }
   }
   function pickSelect(cell) {

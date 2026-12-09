@@ -158,6 +158,7 @@
       '<div class="lb-hint">tap anywhere to close</div>' +
     '</div>';
   document.body.appendChild(lbPop);
+  var lbTitleEl = lbPop.querySelector('.lb-title');
   var lbSongEl = lbPop.querySelector('.lb-song');
   var lbExtraEl = lbPop.querySelector('.lb-extra');
   var lbListEl = lbPop.querySelector('.lb-list');
@@ -170,9 +171,9 @@
     lbListEl.appendChild(m);
   }
 
-  function renderBoard(rows, songId) {
+  function renderBoard(rows, songId, song) {
     lbListEl.textContent = '';
-    if (!rows || !rows.length) { showMsg('No scores yet.\nBe the first!'); return; }
+    if (!rows || !rows.length) { showMsg((song && song.words && song.words.lbEmpty) || 'No scores yet.\nBe the first!'); return; }
     var mine = null;
     try { mine = JSON.parse(localStorage.getItem(LS_MINE + songId) || 'null'); } catch (e) {  }
     var markedMine = false;
@@ -189,6 +190,7 @@
   }
 
   function openBoard(song, extra) {
+    lbTitleEl.textContent = (song.words && song.words.leaderboard) || 'LEADERBOARD';
     lbSongEl.textContent = song.title || song.id || '';
     lbExtraEl.textContent = extra || '';
     lbPop.classList.add('show');
@@ -199,7 +201,7 @@
       if (tok !== lbToken) return;
       if (!open) { showMsg('The leaderboard is closed for now.\nCheck back soon!'); return; }
       return fetchBoard(song.id).then(function (rows) {
-        if (tok === lbToken) renderBoard(rows, song.id);
+        if (tok === lbToken) renderBoard(rows, song.id, song);
       });
     }).catch(function () {
       if (tok === lbToken) showMsg("Couldn't load the leaderboard.\nCheck your connection.");
@@ -247,7 +249,7 @@
       try { localStorage.setItem(LS_NAME, name); } catch (e) {  }
       if (updated) { try { localStorage.setItem(LS_MINE + r.song.id, JSON.stringify({ name: name, score: r.score })); } catch (e) {  } }
       r.sent = true;
-      if (run === r) { submitBtn.textContent = 'SUBMITTED ✓'; submitBtn.disabled = true; }
+      if (run === r) { submitBtn.textContent = (r.song.words && r.song.words.lbDone) || 'SUBMITTED ✓'; submitBtn.disabled = true; }
       closeName();
       openBoard(r.song, updated ? '' : 'Your higher score from this device is already on the board.');
     }).catch(function (e) {
@@ -328,7 +330,7 @@
     onResults: function (song, score, acc) {
       var ok = !!(song && song.id && score > 0);
       run = ok ? { song: song, score: Math.round(score), acc: Math.round((acc || 0) * 10000) / 100, sent: false } : null;
-      submitBtn.innerHTML = 'SUBMIT TO<br>LEADERBOARD';
+      submitBtn.innerHTML = (song && song.words && song.words.lbSubmit) || 'SUBMIT TO<br>LEADERBOARD';
       submitBtn.disabled = false;
       submitBtn.classList.remove('on');
       if (ok) checkOpen().then(function (open) {

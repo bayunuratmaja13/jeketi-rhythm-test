@@ -1416,6 +1416,21 @@ function showResults() {
   Treasure.play(drop, () => showResultsNow(isRecord));
 }
 
+function applyResultWords(song) {
+  const w = (song && song.words) || {};
+  const set = (el, txt) => {
+    if (!el) return;
+    if (el._orig === undefined) el._orig = el.textContent;
+    el.textContent = txt || el._orig;
+  };
+  const labels = results.querySelectorAll('.results-stat .results-label');
+  set(labels[0], w.resTotal); set(labels[1], w.resCombo); set(labels[2], w.resAcc);
+  const j = w.judge || {};
+  [['perfect', 'PERFECT'], ['great', 'GREAT'], ['good', 'GOOD'], ['bad', 'BAD'], ['miss', 'MISS']]
+    .forEach(([c, k]) => set(results.querySelector('.jc-' + c + ' .judge-name'), j[k]));
+  set(finalRecordEl, w.resRecord);
+}
+
 function showResultsNow(isRecord) {
   exitHighScoreView();
   mode = 'idle';
@@ -1449,6 +1464,7 @@ function showResultsNow(isRecord) {
   finalGradeEl.textContent = grade;
   finalGradeEl.className = 'grade-stamp g-' + grade;
   finalGradeEl.style.opacity = 0;
+  applyResultWords(currentSong);
 
   finalBannerEl.getAnimations().forEach(a => a.cancel());
   finalBannerEl.textContent = '';
@@ -1582,6 +1598,9 @@ function pauseGame() {
   if (window.Shop) Shop.setCheerPaused(true);
   music.pause();
   countdownEl.classList.remove('show');
+  const pw = (currentSong && currentSong.words) || {};
+  btnResume.textContent = pw.resume || 'RESUME';
+  btnQuit.textContent = pw.quit || 'EXIT';
   pauseOverlay.classList.add('show');
   pauseBtn.classList.remove('show');
 }
@@ -4535,7 +4554,8 @@ function healFromPerfect() {
 }
 
 function showJudgement(text, color) {
-  judgementEl.textContent = text;
+  const jw = currentSong && currentSong.words && currentSong.words.judge;
+  judgementEl.textContent = (jw && jw[text]) || text;
   judgementEl.style.color = color;
   const miss = text === 'MISS' || text === 'BAD';
   const isP = text === 'PERFECT', isG = text === 'GREAT';
@@ -5557,9 +5577,32 @@ const cpImg = confirmEl.querySelector('.cp-cover img'), cpYes = confirmEl.queryS
 const cpHs = confirmEl.querySelector('.cp-hs');
 let confirmSong = null;
 
+const cpTitle = confirmEl.querySelector('.cp-title');
+const songWords = (song) => (song && song.words) || {};
+const highScoreLabel = () => songWords(confirmSong).highScore || 'VIEW HIGH SCORE';
+
+function relabelLeaderboard() {
+  const word = songWords(confirmSong).leaderboard;
+  const walker = document.createTreeWalker(confirmEl, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n._orig !== undefined && n.nodeValue !== n._set) n._orig = undefined;
+    const orig = n._orig !== undefined ? n._orig : n.nodeValue;
+    if (!/leaderboard/i.test(orig)) continue;
+    const next = word ? orig.replace(/leaderboard/i, word) : orig;
+    n._orig = orig; n._set = next;
+    if (n.nodeValue !== next) n.nodeValue = next;
+  }
+}
+new MutationObserver(relabelLeaderboard).observe(confirmEl, { childList: true, subtree: true, characterData: true });
+
 function askPlay(song) {
   confirmSong = song;
-  cpHs.textContent = 'VIEW HIGH SCORE';
+  const w = songWords(song);
+  cpTitle.textContent = w.playTitle || 'PLAY THIS SONG?';
+  cpYes.textContent = w.yes || 'YES';
+  cpNo.textContent = w.no || 'NO';
+  cpHs.textContent = highScoreLabel();
+  relabelLeaderboard();
   cpSong.textContent = song.title || song.id || '';
   cpArtist.textContent = song.artist || '';
   cpImg.style.display = 'none';
@@ -5580,8 +5623,9 @@ confirmEl.addEventListener('click', (e) => { if (e.target === confirmEl) denyPla
 cpHs.addEventListener('click', () => {
   if (!confirmSong) return;
   if (!openHighScoreView(confirmSong)) {
-    cpHs.textContent = 'NO HIGH SCORE YET';
-    setTimeout(() => { if (cpHs.textContent === 'NO HIGH SCORE YET') cpHs.textContent = 'VIEW HIGH SCORE'; }, 1400);
+    const none = songWords(confirmSong).noHighScore || 'NO HIGH SCORE YET';
+    cpHs.textContent = none;
+    setTimeout(() => { if (cpHs.textContent === none) cpHs.textContent = highScoreLabel(); }, 1400);
   }
 });
 
@@ -5609,6 +5653,7 @@ function openHighScoreView(song) {
   const g = best.grade;
   finalGradeEl.textContent = g;
   finalGradeEl.className = 'grade-stamp g-' + g;
+  applyResultWords(song);
   finalGradeEl.style.opacity = 1;
   finalGradeEl.style.transform = 'rotate(-8deg)';
   finalBannerEl.getAnimations().forEach(a => a.cancel());

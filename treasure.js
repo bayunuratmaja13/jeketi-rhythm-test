@@ -3,6 +3,12 @@
 
   const TREASURES = {
     ayo_senyumlah: { cards: [['trisha', 'A']] },
+    trisha_miaw: { cards: [['trisha', 'SS']], text: {
+      found: 'MIAW FOUND', button: 'MIAW?',
+      hunt: 'MIAW MIAW!', huntSub: 'Miaw miaw miaw miaw, miaw miaw miaw miaw',
+      secured: 'MIAW MIAW!', securedSub: 'Miaw miaw miaw miaw miaw miaw',
+      newCard: 'MIAW!', dupe: 'MIAW MIAW',
+    } },
     wakaka_people: { cards: [['marsha', 'A'], ['greesel', 'A']], text: { found: 'GLICA FOUND', button: 'GLICA?' } },
     '12_seconds': { equipped: 'A' },
     dekat_namun_jauh: { cards: [['danella', 'A'], ['daisy', 'A']] },
@@ -175,10 +181,11 @@
     tzToastTimer = setTimeout(() => tzToastEl.classList.remove('show'), 2200);
   }
 
-  let lastId = null;
+  let lastId = null, huntId = null;
   function textFor(id) {
     const t = (TREASURES[id] && TREASURES[id].text) || {};
-    return { found: t.found || 'TREASURE FOUND', button: t.button || 'ACCEPT' };
+    return { found: t.found || 'TREASURE FOUND', button: t.button || 'ACCEPT',
+             newCard: t.newCard || 'NEW CARD!', dupe: t.dupe || 'DUPLICATE' };
   }
 
   function tzPlay(drops, done) {
@@ -207,7 +214,7 @@
       c.classList.add('flipped');
       cardBox.appendChild(c);
       info.insertAdjacentHTML('beforeend',
-        `<div class="tz-one cv-info"><span class="tz-new">${d.isNew ? 'NEW CARD!' : 'DUPLICATE ×' + d.n}</span>` +
+        `<div class="tz-one cv-info"><span class="tz-new">${d.isNew ? words.newCard : words.dupe + ' ×' + d.n}</span>` +
         `<b>${d.m.name}</b><span>Team ${d.m.team}</span><em class="chip t-${d.t.id.toLowerCase()}">${d.t.id} · ${d.t.name}</em></div>`);
       return c;
     });
@@ -301,6 +308,7 @@
 
   window.Treasure = {
     roll(song) {
+      huntId = song ? song.id : null;
       const tr = song && TREASURES[song.id];
       if (!tr || !active() || tzStore[song.id]) return false;
       return Math.random() < (typeof tr.chance === 'number' ? tr.chance : DEFAULT_CHANCE);
@@ -320,11 +328,13 @@
     toast: tzToast,
     hunt() {
       audio();
-      tzToast('TREASURE HUNT!', 'Hit the chest note, then finish the song');
+      const t = (TREASURES[huntId] && TREASURES[huntId].text) || {};
+      tzToast(t.hunt || 'TREASURE HUNT!', t.huntSub || 'Hit the chest note, then finish the song');
     },
     secured() {
       chime();
-      tzToast('TREASURE SECURED!', 'Finish the song to open it');
+      const t = (TREASURES[huntId] && TREASURES[huntId].text) || {};
+      tzToast(t.secured || 'TREASURE SECURED!', t.securedSub || 'Finish the song to open it');
     },
     reset(id) { if (id) delete tzStore[id]; else tzStore = {}; tzSave(); },
   };
