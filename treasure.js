@@ -10,7 +10,7 @@
       newCard: 'MIAW!', dupe: 'MIAW MIAW',
     } },
     wakaka_people: { cards: [['marsha', 'A'], ['greesel', 'A']], text: { found: 'GLICA FOUND', button: 'GLICA?' } },
-    '12_seconds': { equipped: 'A' },
+    '12_seconds': { cards: [['lana', 'A'], ['nayla', 'A']], text: { found: 'LANAY FOUND', button: 'IYAIN AJA' } },
     dekat_namun_jauh: { cards: [['danella', 'A'], ['daisy', 'A']] },
     bagai_cinta_pertama: { equipped: 'S' },
     jurus_rahasia_teleport_revoice: { oneOf: [['ella', 'A'], ['aralie', 'A'], ['oniel', 'A'], ['cynthia', 'A'], ['freya', 'A']] },
