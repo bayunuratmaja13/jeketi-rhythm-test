@@ -560,11 +560,11 @@
       {"player_name": "hehe", "score": 1568149, "accuracy": 99.48},
       {"player_name": "lizu", "score": 1562051, "accuracy": 99.85},
       {"player_name": "Miiiftahnx", "score": 1429014, "accuracy": 99.4},
+      {"player_name": "Narendra", "score": 1414503, "accuracy": 100},
       {"player_name": "Uyunnn", "score": 1408994, "accuracy": 97.49},
       {"player_name": "Adhi", "score": 1396043, "accuracy": 99.71},
       {"player_name": "shiaga", "score": 1368842, "accuracy": 98.8},
       {"player_name": "fandimas", "score": 1362826, "accuracy": 98.47},
-      {"player_name": "dew", "score": 1355614, "accuracy": 99.32},
     ],
     "balada_serangga": [
       {"player_name": "Uyunnn", "score": 2005000, "accuracy": 99.84},
