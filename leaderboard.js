@@ -171,12 +171,12 @@
       {"player_name": "TNT", "score": 1467898, "accuracy": 99.17},
     ],
     "12_seconds": [
+      {"player_name": "Uyunnn", "score": 1516713, "accuracy": 100},
       {"player_name": "CiiZe", "score": 1502817, "accuracy": 99.35},
       {"player_name": "naviraa", "score": 1502722, "accuracy": 99.43},
       {"player_name": "Randi", "score": 1496440, "accuracy": 99.42},
       {"player_name": "d", "score": 1495297, "accuracy": 99.16},
       {"player_name": "SgWn", "score": 1491300, "accuracy": 99.24},
-      {"player_name": "Uyunnn", "score": 1485788, "accuracy": 99.88},
       {"player_name": "Hatchling", "score": 1482734, "accuracy": 98.85},
       {"player_name": "Oga", "score": 1478736, "accuracy": 98.78},
       {"player_name": "MLDP", "score": 1476356, "accuracy": 97.11},
@@ -1132,8 +1132,6 @@
     ],
   };
 
-  var NAME_RE = /^[A-Za-z0-9]{1,10}$/;
-  var LS_NAME = 'jeketi.lb.name';
   var LS_MINE = 'jeketi.lb.mine.';
 
   var css = '' +
@@ -1245,68 +1243,34 @@
   lbPop.addEventListener('click', closeBoard);
 
   var run = null;
-  var busy = false;
 
-  var namePop = el('div', 'lb-ov');
-  namePop.id = 'lb-name';
-  namePop.innerHTML =
+  var mPop = el('div', 'lb-ov');
+  mPop.id = 'lb-maint';
+  mPop.innerHTML =
     '<div class="lb-box lb-narrow">' +
-      '<div class="lb-title">SUBMIT SCORE</div>' +
-      '<div class="lb-song"></div>' +
-      '<div class="lb-score"></div>' +
-      '<input class="lb-input" type="text" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="YOUR NAME">' +
-      '<div class="lb-note">1-10 letters or numbers</div>' +
-      '<div class="lb-err"></div>' +
-      '<div class="lb-btns"><button type="button" class="lb-btn lb-go">SUBMIT</button><button type="button" class="lb-btn lb-cancel">CANCEL</button></div>' +
+      '<div class="lb-msg">Leaderboard is under maintenance. Do not wait for it.</div>' +
+      '<div class="lb-btns"><button type="button" class="lb-btn lb-go">OK</button></div>' +
     '</div>';
-  document.body.appendChild(namePop);
-  var nSong = namePop.querySelector('.lb-song'), nScore = namePop.querySelector('.lb-score');
-  var nInput = namePop.querySelector('.lb-input'), nErr = namePop.querySelector('.lb-err');
-  var nGo = namePop.querySelector('.lb-go'), nCancel = namePop.querySelector('.lb-cancel');
+  document.body.appendChild(mPop);
+  var mOk = mPop.querySelector('.lb-go');
 
-  nInput.addEventListener('input', function () {
-    nInput.value = nInput.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 10);
-    nErr.textContent = '';
-  });
-  function closeName() { namePop.classList.remove('show'); nInput.blur(); }
-  nCancel.addEventListener('click', closeName);
-
-  function doSubmit() {
-    if (busy || !run) return;
-    var name = nInput.value;
-    if (!NAME_RE.test(name)) { nErr.textContent = 'Use 1-10 letters or numbers.'; return; }
-    busy = true;
-    nGo.disabled = true; nGo.textContent = 'SENDING…'; nErr.textContent = '';
-    var r = run;
-    setTimeout(function () {
-      busy = false; nGo.disabled = false; nGo.textContent = 'SUBMIT';
-      try { localStorage.setItem(LS_NAME, name); } catch (e) {  }
-      r.sent = true;
-      if (run === r) { submitBtn.textContent = (r.song.words && r.song.words.lbDone) || 'SUBMITTED ✓'; submitBtn.disabled = true; }
-      closeName();
-      openBoard(r.song);
-    }, 900);
+  function dismissMaint() {
+    if (!mPop.classList.contains('show')) return;
+    mPop.classList.remove('show');
+    if (run) openBoard(run.song);
   }
-  nGo.addEventListener('click', doSubmit);
-  nInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSubmit(); } });
-
-  function openName() {
-    if (!run || run.sent) return;
-    nSong.textContent = run.song.title || run.song.id || '';
-    nScore.textContent = run.score.toLocaleString('en-US');
-    var saved = '';
-    try { saved = localStorage.getItem(LS_NAME) || ''; } catch (e) {  }
-    nInput.value = NAME_RE.test(saved) ? saved : '';
-    nErr.textContent = '';
-    namePop.classList.add('show');
-    setTimeout(function () { try { nInput.focus(); nInput.select(); } catch (e) {  } }, 60);
-  }
+  mOk.addEventListener('click', function (e) { e.stopPropagation(); dismissMaint(); });
 
   var submitBtn = el('button', '');
   submitBtn.id = 'lb-submit';
   submitBtn.type = 'button';
   submitBtn.innerHTML = 'SUBMIT TO<br>LEADERBOARD';
-  submitBtn.addEventListener('click', function (e) { e.stopPropagation(); openName(); });
+  submitBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (!run) return;
+    mPop.classList.add('show');
+    setTimeout(function () { try { mOk.focus(); } catch (x) {  } }, 60);
+  });
   var resultsEl = document.getElementById('results');
   var gradeRow = resultsEl && resultsEl.querySelector('.rl-grade-row');
   if (gradeRow && gradeRow.parentNode) gradeRow.parentNode.insertBefore(submitBtn, gradeRow.nextSibling);
@@ -1331,13 +1295,14 @@
   if (!addConfirmButton()) document.addEventListener('DOMContentLoaded', addConfirmButton);
 
   document.addEventListener('keydown', function (e) {
-    var inName = namePop.classList.contains('show'), inBoard = lbPop.classList.contains('show');
-    if (!inName && !inBoard) return;
+    var inMaint = mPop.classList.contains('show'), inBoard = lbPop.classList.contains('show');
+    if (!inMaint && !inBoard) return;
     e.stopPropagation();
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      if (inBoard) closeBoard(); else closeName();
+    if (inMaint) {
+      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); dismissMaint(); }
+      return;
     }
+    if (e.key === 'Escape') { e.preventDefault(); closeBoard(); }
   }, true);
 
   window.Leaderboard = {
